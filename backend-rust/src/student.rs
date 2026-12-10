@@ -1,0 +1,934 @@
+use crate::{
+    auth::StudentUser,
+    db::{get_i64, get_text, http_error, json_text, AppState},
+};
+use axum::{
+    extract::{Path, Query, State},
+    http::StatusCode,
+    routing::{delete, get, patch, put},
+    Json, Router,
+};
+use bcrypt::{hash, verify, DEFAULT_COST};
+use libsql::params;
+use serde_json::{json, Value};
+use std::collections::HashMap;
+fn err() -> (StatusCode, Json<Value>) {
+    http_error(
+        StatusCode::INTERNAL_SERVER_ERROR,
+        "Database tidak tersedia.",
+    )
+}
+fn bad(s: &str) -> (StatusCode, Json<Value>) {
+    http_error(StatusCode::BAD_REQUEST, s)
+}
+fn notfound(s: &str) -> (StatusCode, Json<Value>) {
+    http_error(StatusCode::NOT_FOUND, s)
+}
+fn val(v: &Value, k: &str) -> String {
+    v.get(k).and_then(Value::as_str).unwrap_or("").to_string()
+}
+fn attachment(row: &libsql::Row, i: i32) -> Value {
+    json_text(row.get::<String>(i).ok())
+}
+fn page_info(total: usize, page: usize, size: usize) -> Value {
+    json!({"total":total,"page":page,"pages":total.div_ceil(size),"pageSize":size})
+}
+async fn profile(
+    State(s): State<AppState>,
+    u: StudentUser,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let c = s.connect().map_err(|_| err())?;
+    let mut q = c.query("SELECT u.name,u.nim,u.email,p.study_program,p.faculty,p.phone,p.address,p.bio,p.photo FROM users u LEFT JOIN student_profiles p ON p.user_id=u.id WHERE u.id=?", [u.0.id]).await.map_err(|_| err())?;
+    let r = q
+        .next()
+        .await
+        .map_err(|_| err())?
+        .ok_or_else(|| notfound("Profil tidak ditemukan."))?;
+    Ok(Json(
+        json!({"profile":{"name":get_text(&r,0),"nim":get_text(&r,1),"email":get_text(&r,2),"studyProgram":get_text(&r,3),"faculty":get_text(&r,4),"phone":get_text(&r,5),"address":get_text(&r,6),"bio":get_text(&r,7),"photo":get_text(&r,8)}}),
+    ))
+}
+async fn profile_update(
+    State(s): State<AppState>,
+    u: StudentUser,
+    Json(b): Json<Value>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let name = val(&b, "name");
+    let nim = val(&b, "nim");
+    let email = val(&b, "email").to_lowercase();
+    if name.trim().is_empty() || nim.trim().is_empty() || !email.contains('@') {
+        return Err(bad("Nama, NIM, dan email wajib valid."));
+    }
+    let c = s.connect().map_err(|_| err())?;
+    c.execute(
+        "UPDATE users SET name=?,nim=?,email=?,updated_at=datetime('now') WHERE id=?",
+        params![name, nim, email, u.0.id],
+    )
+    .await
+    .map_err(|_| bad("Email atau NIM sudah digunakan."))?;
+    c.execute("INSERT INTO student_profiles(user_id,study_program,faculty,phone,address,bio,photo) VALUES(?,?,?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET study_program=excluded.study_program,faculty=excluded.faculty,phone=excluded.phone,address=excluded.address,bio=excluded.bio,photo=excluded.photo",params![u.0.id,val(&b,"studyProgram"),val(&b,"faculty"),val(&b,"phone"),val(&b,"address"),val(&b,"bio"),val(&b,"photo")]).await.map_err(|_|err())?;
+    profile(State(s), u).await
+}
+async fn dashboard(
+    State(s): State<AppState>,
+    u: StudentUser,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let c = s.connect().map_err(|_| err())?;
+    let mut a=c.query("SELECT id,name,LOWER(status),category,activity_date,updated_at,description FROM student_achievements WHERE user_id=? ORDER BY updated_at DESC",[u.0.id]).await.map_err(|_|err())?;
+    let (mut achievements, mut activities) = (vec![], vec![]);
+    while let Some(r) = a.next().await.map_err(|_| err())? {
+        let status = get_text(&r, 2);
+        let date = get_text(&r, 4);
+        achievements.push(
+            json!({"status":status,"year":date.get(..4).unwrap_or(""),"category":get_text(&r,3)}),
+        );
+        if activities.len() < 5 {
+            activities.push(json!({"id":get_i64(&r,0),"title":get_text(&r,1),"status":status,"createdAt":get_text(&r,5),"description":get_text(&r,6)}));
+        }
+    }
+    let count = |idx| achievements.iter().filter(|a| a["status"] == idx).count();
+    let mut o = c
+        .query(
+            "SELECT COUNT(*) FROM student_organizations WHERE user_id=?",
+            [u.0.id],
+        )
+        .await
+        .map_err(|_| err())?;
+    let org = o
+        .next()
+        .await
+        .map_err(|_| err())?
+        .and_then(|r| r.get::<i64>(0).ok())
+        .unwrap_or(0);
+    let mut t = c
+        .query(
+            "SELECT COUNT(*) FROM student_trainings WHERE user_id=?",
+            [u.0.id],
+        )
+        .await
+        .map_err(|_| err())?;
+    let train = t
+        .next()
+        .await
+        .map_err(|_| err())?
+        .and_then(|r| r.get::<i64>(0).ok())
+        .unwrap_or(0);
+    let total = achievements.len();
+    let mut years: HashMap<String, usize> = HashMap::new();
+    let mut cats: HashMap<String, usize> = HashMap::new();
+    for a in &achievements {
+        *years
+            .entry(a["year"].as_str().unwrap_or("").into())
+            .or_default() += 1;
+        *cats
+            .entry(a["category"].as_str().unwrap_or("").into())
+            .or_default() += 1;
+    }
+    Ok(Json(
+        json!({"achievements":achievements,"organizations":org,"trainings":train,"activities":activities,"total":total,"verified":count("verified"),"pending":count("pending"),"rejected":count("rejected"),"years":years.into_iter().map(|(label,value)|json!({"label":label,"value":value})).collect::<Vec<_>>(),"categories":cats.into_iter().map(|(label,value)|json!({"label":label,"value":value})).collect::<Vec<_>>()}),
+    ))
+}
+async fn achievement_list(
+    State(s): State<AppState>,
+    u: StudentUser,
+    Query(f): Query<HashMap<String, String>>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let c = s.connect().map_err(|_| err())?;
+    let mut q=c.query("SELECT id,name,category,level,organizer,activity_date,award,description,status,rejection_reason,created_at,updated_at,certificate,photos FROM student_achievements WHERE user_id=? ORDER BY activity_date DESC,id DESC",[u.0.id]).await.map_err(|_|err())?;
+    let mut all = vec![];
+    while let Some(r) = q.next().await.map_err(|_| err())? {
+        let name = get_text(&r, 1);
+        let cat = get_text(&r, 2);
+        let status = get_text(&r, 8);
+        let date = get_text(&r, 5);
+        let search = f.get("search").map(|x| x.to_lowercase());
+        if search.as_ref().is_some_and(|x| {
+            !format!("{name} {} {}", get_text(&r, 4), get_text(&r, 6))
+                .to_lowercase()
+                .contains(x)
+        }) || f
+            .get("category")
+            .is_some_and(|x| !x.is_empty() && x != &cat)
+            || f.get("status")
+                .is_some_and(|x| !x.is_empty() && x != &status)
+            || f.get("year")
+                .is_some_and(|x| !x.is_empty() && !date.starts_with(x))
+        {
+            continue;
+        }
+        all.push(json!({"id":get_i64(&r,0),"name":name,"category":cat,"level":get_text(&r,3),"organizer":get_text(&r,4),"activityDate":date,"award":get_text(&r,6),"description":get_text(&r,7),"status":status,"rejectionReason":get_text(&r,9),"createdAt":get_text(&r,10),"updatedAt":get_text(&r,11),"certificate":attachment(&r,12),"photos":attachment(&r,13)}));
+    }
+    let mut count_query = c.query("SELECT COUNT(*), SUM(CASE WHEN status='Verified' THEN 1 ELSE 0 END), SUM(CASE WHEN status='Pending' THEN 1 ELSE 0 END), SUM(CASE WHEN status='Rejected' THEN 1 ELSE 0 END) FROM student_achievements WHERE user_id=?", [u.0.id]).await.map_err(|_| err())?;
+    let counts = count_query.next().await.map_err(|_| err())?;
+    let count = |index| {
+        counts
+            .as_ref()
+            .and_then(|row| row.get::<i64>(index).ok())
+            .unwrap_or(0)
+    };
+    let summary =
+        json!({"total":count(0),"verified":count(1),"pending":count(2),"rejected":count(3)});
+    let total = all.len();
+    let size = f
+        .get("pageSize")
+        .or(f.get("limit"))
+        .and_then(|x| x.parse().ok())
+        .unwrap_or(8usize)
+        .clamp(1, 100);
+    let page = f
+        .get("page")
+        .and_then(|x| x.parse().ok())
+        .unwrap_or(1usize)
+        .max(1);
+    let pages = total.div_ceil(size).max(1);
+    let items: Vec<_> = all
+        .into_iter()
+        .skip((page.min(pages) - 1) * size)
+        .take(size)
+        .collect();
+    let mut yq=c.query("SELECT DISTINCT substr(activity_date,1,4) FROM student_achievements WHERE user_id=? ORDER BY 1 DESC",[u.0.id]).await.map_err(|_|err())?;
+    let mut years = vec![];
+    while let Some(r) = yq.next().await.map_err(|_| err())? {
+        years.push(r.get::<String>(0).unwrap_or_default())
+    }
+    Ok(Json(
+        json!({"items":items,"total":total,"page":page.min(pages),"pages":pages,"pageSize":size,"pagination":page_info(total,page.min(pages),size),"summary":summary,"years":years}),
+    ))
+}
+async fn achievement_detail(
+    State(s): State<AppState>,
+    u: StudentUser,
+    Path(id): Path<i64>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let c = s.connect().map_err(|_| err())?;
+    let mut q=c.query("SELECT id,name,category,level,organizer,activity_date,award,description,status,rejection_reason,created_at,updated_at,certificate,photos FROM student_achievements WHERE user_id=? AND id=?",params![u.0.id,id]).await.map_err(|_|err())?;
+    let r = q
+        .next()
+        .await
+        .map_err(|_| err())?
+        .ok_or_else(|| notfound("Prestasi tidak ditemukan."))?;
+    Ok(Json(
+        json!({"achievement":{"id":get_i64(&r,0),"name":get_text(&r,1),"category":get_text(&r,2),"level":get_text(&r,3),"organizer":get_text(&r,4),"activityDate":get_text(&r,5),"award":get_text(&r,6),"description":get_text(&r,7),"status":get_text(&r,8),"rejectionReason":get_text(&r,9),"createdAt":get_text(&r,10),"updatedAt":get_text(&r,11),"certificate":attachment(&r,12),"photos":attachment(&r,13)}}),
+    ))
+}
+async fn achievement_save(
+    State(s): State<AppState>,
+    u: StudentUser,
+    id: Option<Path<i64>>,
+    Json(b): Json<Value>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    const C: [&str; 7] = [
+        "Akademik",
+        "Non-akademik",
+        "Penelitian",
+        "Kompetisi",
+        "Organisasi",
+        "Pelatihan",
+        "Pengabdian masyarakat",
+    ];
+    let category = val(&b, "category");
+    let level = val(&b, "level");
+    if !C.contains(&category.as_str())
+        || !["Universitas", "Regional", "Nasional", "Internasional"].contains(&level.as_str())
+    {
+        return Err(bad("Kategori atau tingkat prestasi tidak valid."));
+    }
+    let c = s.connect().map_err(|_| err())?;
+    let id = id.map(|p| p.0);
+    let data = (
+        val(&b, "name"),
+        category,
+        level,
+        val(&b, "organizer"),
+        val(&b, "activityDate"),
+        val(&b, "award"),
+        val(&b, "description"),
+        b.get("certificate")
+            .filter(|v| !v.is_null())
+            .map(Value::to_string),
+        b.get("photos").unwrap_or(&json!([])).to_string(),
+    );
+    if let Some(i) = id {
+        c.execute("UPDATE student_achievements SET name=?,category=?,level=?,organizer=?,activity_date=?,award=?,description=?,certificate=?,photos=?,status='Pending',rejection_reason='',updated_at=datetime('now') WHERE user_id=? AND id=?",params![data.0,data.1,data.2,data.3,data.4,data.5,data.6,data.7,data.8,u.0.id,i]).await.map_err(|_|bad("Data prestasi tidak valid."))?;
+        let changed = c
+            .query("SELECT changes()", ())
+            .await
+            .map_err(|_| err())?
+            .next()
+            .await
+            .map_err(|_| err())?
+            .and_then(|r| r.get::<i64>(0).ok())
+            .unwrap_or(0);
+        if changed == 0 {
+            return Err(notfound("Prestasi tidak ditemukan."));
+        }
+        achievement_detail(State(s), u, Path(i)).await
+    } else {
+        c.execute("INSERT INTO student_achievements(name,category,level,organizer,activity_date,award,description,certificate,photos,user_id) VALUES(?,?,?,?,?,?,?,?,?,?)",params![data.0,data.1,data.2,data.3,data.4,data.5,data.6,data.7,data.8,u.0.id]).await.map_err(|_|bad("Data prestasi tidak valid."))?;
+        achievement_detail(State(s), u, Path(c.last_insert_rowid())).await
+    }
+}
+async fn achievement_create(
+    s: State<AppState>,
+    u: StudentUser,
+    b: Json<Value>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    achievement_save(s, u, None, b).await
+}
+async fn achievement_update(
+    s: State<AppState>,
+    u: StudentUser,
+    id: Path<i64>,
+    b: Json<Value>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    achievement_save(s, u, Some(id), b).await
+}
+async fn achievement_delete(
+    State(s): State<AppState>,
+    u: StudentUser,
+    Path(id): Path<i64>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let c = s.connect().map_err(|_| err())?;
+    c.execute("DELETE FROM student_notifications WHERE user_id=? AND achievement_name=(SELECT name FROM student_achievements WHERE id=? AND user_id=?)",params![u.0.id,id,u.0.id]).await.map_err(|_|err())?;
+    let n = c
+        .execute(
+            "DELETE FROM student_achievements WHERE id=? AND user_id=?",
+            params![id, u.0.id],
+        )
+        .await
+        .map_err(|_| err())?;
+    if n == 0 {
+        return Err(notfound("Prestasi tidak ditemukan."));
+    }
+    Ok(Json(json!({"message":"Prestasi berhasil dihapus."})))
+}
+async fn orgs(
+    State(s): State<AppState>,
+    u: StudentUser,
+    Query(f): Query<HashMap<String, String>>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let c = s.connect().map_err(|_| err())?;
+    let mut q=c.query("SELECT id,organization_name,position,start_date,end_date,description,documentation,created_at,updated_at FROM student_organizations WHERE user_id=? ORDER BY start_date DESC,id DESC",[u.0.id]).await.map_err(|_|err())?;
+    let today = chrono::Utc::now().format("%Y-%m-%d").to_string();
+    let mut all = vec![];
+    while let Some(r) = q.next().await.map_err(|_| err())? {
+        let name = get_text(&r, 1);
+        let pos = get_text(&r, 2);
+        let end = r.get::<String>(4).ok();
+        if f.get("search").is_some_and(|x| {
+            !x.is_empty()
+                && !format!("{name} {pos}")
+                    .to_lowercase()
+                    .contains(&x.to_lowercase())
+        }) || f.get("period").is_some_and(|x| {
+            x == "active" && end.as_ref().is_some_and(|e| e < &today)
+                || x == "completed" && end.as_ref().is_none_or(|e| e >= &today)
+        }) {
+            continue;
+        }
+        all.push(json!({"id":get_i64(&r,0),"organizationName":name,"position":pos,"startDate":get_text(&r,3),"endDate":end,"description":get_text(&r,5),"documentation":attachment(&r,6),"hasDocumentation":!r.get::<String>(6).ok().is_none_or(|x|x=="null"),"createdAt":get_text(&r,7),"updatedAt":get_text(&r,8)}));
+    }
+    let total = all.len();
+    let summary = json!({"total":total,"active":all.iter().filter(|x|x["endDate"].is_null()||x["endDate"].as_str().unwrap_or("")>=today.as_str()).count(),"completed":all.iter().filter(|x|x["endDate"].as_str().is_some_and(|e|e<today.as_str())).count()});
+    let page = f
+        .get("page")
+        .and_then(|x| x.parse().ok())
+        .unwrap_or(1usize)
+        .max(1);
+    let size = f
+        .get("pageSize")
+        .and_then(|x| x.parse().ok())
+        .unwrap_or(8usize)
+        .clamp(1, 100);
+    let pages = total.div_ceil(size).max(1);
+    let items: Vec<_> = all
+        .into_iter()
+        .skip((page.min(pages) - 1) * size)
+        .take(size)
+        .collect();
+    Ok(Json(
+        json!({"items":items,"total":total,"page":page.min(pages),"pages":pages,"pageSize":size,"pagination":page_info(total,page.min(pages),size),"summary":summary}),
+    ))
+}
+async fn trainings(
+    State(s): State<AppState>,
+    u: StudentUser,
+    Query(f): Query<HashMap<String, String>>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let c = s.connect().map_err(|_| err())?;
+    let mut q=c.query("SELECT id,name,organizer,type,activity_date,description,certificate,created_at,updated_at FROM student_trainings WHERE user_id=? ORDER BY activity_date DESC,id DESC",[u.0.id]).await.map_err(|_|err())?;
+    let today = chrono::Utc::now().format("%Y-%m-%d").to_string();
+    let mut all = vec![];
+    while let Some(r) = q.next().await.map_err(|_| err())? {
+        let name = get_text(&r, 1);
+        let typ = get_text(&r, 3);
+        let date = get_text(&r, 4);
+        if f.get("search").is_some_and(|x| {
+            !x.is_empty()
+                && !format!("{name} {}", get_text(&r, 2))
+                    .to_lowercase()
+                    .contains(&x.to_lowercase())
+        }) || f.get("type").is_some_and(|x| !x.is_empty() && x != &typ)
+            || f.get("year")
+                .is_some_and(|x| !x.is_empty() && !date.starts_with(x))
+        {
+            continue;
+        }
+        all.push(json!({"id":get_i64(&r,0),"name":name,"organizer":get_text(&r,2),"type":typ,"activityDate":date,"description":get_text(&r,5),"certificate":attachment(&r,6),"createdAt":get_text(&r,7),"updatedAt":get_text(&r,8),"upcoming":date>today}));
+    }
+    let total = all.len();
+    let summary = json!({"total":total,"upcoming":all.iter().filter(|x|x["upcoming"]==true).count(),"attended":all.iter().filter(|x|x["upcoming"]==false).count()});
+    let page = f
+        .get("page")
+        .and_then(|x| x.parse().ok())
+        .unwrap_or(1usize)
+        .max(1);
+    let size = f
+        .get("pageSize")
+        .and_then(|x| x.parse().ok())
+        .unwrap_or(8usize)
+        .clamp(1, 100);
+    let pages = total.div_ceil(size).max(1);
+    let items: Vec<_> = all
+        .into_iter()
+        .skip((page.min(pages) - 1) * size)
+        .take(size)
+        .collect();
+    Ok(Json(
+        json!({"items":items,"total":total,"page":page.min(pages),"pages":pages,"pageSize":size,"pagination":page_info(total,page.min(pages),size),"summary":summary}),
+    ))
+}
+async fn organization_detail(
+    State(s): State<AppState>,
+    u: StudentUser,
+    Path(id): Path<i64>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let c = s.connect().map_err(|_| err())?;
+    let mut q=c.query("SELECT id,organization_name,position,start_date,end_date,description,documentation,created_at,updated_at FROM student_organizations WHERE user_id=? AND id=?",params![u.0.id,id]).await.map_err(|_|err())?;
+    let r = q
+        .next()
+        .await
+        .map_err(|_| err())?
+        .ok_or_else(|| notfound("Pengalaman organisasi tidak ditemukan."))?;
+    Ok(Json(
+        json!({"organization":{"id":get_i64(&r,0),"organizationName":get_text(&r,1),"position":get_text(&r,2),"startDate":get_text(&r,3),"endDate":r.get::<String>(4).ok(),"description":get_text(&r,5),"documentation":attachment(&r,6),"createdAt":get_text(&r,7),"updatedAt":get_text(&r,8)}}),
+    ))
+}
+async fn organization_save(
+    State(s): State<AppState>,
+    u: StudentUser,
+    id: Option<Path<i64>>,
+    Json(b): Json<Value>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let name = val(&b, "organizationName");
+    let position = val(&b, "position");
+    let start = val(&b, "startDate");
+    let end = b
+        .get("endDate")
+        .and_then(Value::as_str)
+        .filter(|x| !x.is_empty())
+        .map(str::to_string);
+    let description = val(&b, "description");
+    if name.trim().len() < 3 || position.trim().len() < 2 || start.is_empty() {
+        return Err(bad("Data organisasi tidak valid."));
+    }
+    let c = s.connect().map_err(|_| err())?;
+    let doc = b
+        .get("documentation")
+        .filter(|v| !v.is_null())
+        .map(Value::to_string);
+    let id = id.map(|x| x.0);
+    let target = if let Some(i) = id {
+        let changed = c.execute("UPDATE student_organizations SET organization_name=?,position=?,start_date=?,end_date=?,description=?,documentation=?,updated_at=datetime('now') WHERE user_id=? AND id=?",params![name,position,start,end,description,doc,u.0.id,i]).await.map_err(|_|bad("Data organisasi tidak valid."))?;
+        if changed == 0 {
+            return Err(notfound("Pengalaman organisasi tidak ditemukan."));
+        }
+        i
+    } else {
+        c.execute("INSERT INTO student_organizations(organization_name,position,start_date,end_date,description,documentation,user_id) VALUES(?,?,?,?,?,?,?)",params![name,position,start,end,description,doc,u.0.id]).await.map_err(|_|bad("Data organisasi tidak valid."))?;
+        c.last_insert_rowid()
+    };
+    organization_detail(State(s), u, Path(target)).await
+}
+async fn organization_create(
+    s: State<AppState>,
+    u: StudentUser,
+    b: Json<Value>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    organization_save(s, u, None, b).await
+}
+async fn organization_update(
+    s: State<AppState>,
+    u: StudentUser,
+    id: Path<i64>,
+    b: Json<Value>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    organization_save(s, u, Some(id), b).await
+}
+async fn organization_delete(
+    State(s): State<AppState>,
+    u: StudentUser,
+    Path(id): Path<i64>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let c = s.connect().map_err(|_| err())?;
+    if c.execute(
+        "DELETE FROM student_organizations WHERE user_id=? AND id=?",
+        params![u.0.id, id],
+    )
+    .await
+    .map_err(|_| err())?
+        == 0
+    {
+        return Err(notfound("Pengalaman organisasi tidak ditemukan."));
+    }
+    Ok(Json(
+        json!({"message":"Pengalaman organisasi berhasil dihapus."}),
+    ))
+}
+async fn training_detail(
+    State(s): State<AppState>,
+    u: StudentUser,
+    Path(id): Path<i64>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let c = s.connect().map_err(|_| err())?;
+    let mut q=c.query("SELECT id,name,organizer,type,activity_date,description,certificate,created_at,updated_at FROM student_trainings WHERE user_id=? AND id=?",params![u.0.id,id]).await.map_err(|_|err())?;
+    let r = q
+        .next()
+        .await
+        .map_err(|_| err())?
+        .ok_or_else(|| notfound("Kegiatan tidak ditemukan."))?;
+    Ok(Json(
+        json!({"training":{"id":get_i64(&r,0),"name":get_text(&r,1),"organizer":get_text(&r,2),"type":get_text(&r,3),"activityDate":get_text(&r,4),"description":get_text(&r,5),"certificate":attachment(&r,6),"createdAt":get_text(&r,7),"updatedAt":get_text(&r,8)}}),
+    ))
+}
+async fn training_save(
+    State(s): State<AppState>,
+    u: StudentUser,
+    id: Option<Path<i64>>,
+    Json(b): Json<Value>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let name = val(&b, "name");
+    let organizer = val(&b, "organizer");
+    let typ = val(&b, "type");
+    let date = val(&b, "activityDate");
+    let description = val(&b, "description");
+    if name.trim().len() < 3
+        || organizer.trim().len() < 2
+        || !["Pelatihan", "Seminar"].contains(&typ.as_str())
+        || date.is_empty()
+    {
+        return Err(bad("Data kegiatan tidak valid."));
+    }
+    let c = s.connect().map_err(|_| err())?;
+    let cert = b
+        .get("certificate")
+        .filter(|v| !v.is_null())
+        .map(Value::to_string);
+    let id = id.map(|x| x.0);
+    let target = if let Some(i) = id {
+        if c.execute("UPDATE student_trainings SET name=?,organizer=?,type=?,activity_date=?,description=?,certificate=?,updated_at=datetime('now') WHERE user_id=? AND id=?",params![name,organizer,typ,date,description,cert,u.0.id,i]).await.map_err(|_|bad("Data kegiatan tidak valid."))?==0{return Err(notfound("Kegiatan tidak ditemukan."));}
+        i
+    } else {
+        c.execute("INSERT INTO student_trainings(name,organizer,type,activity_date,description,certificate,user_id) VALUES(?,?,?,?,?,?,?)",params![name,organizer,typ,date,description,cert,u.0.id]).await.map_err(|_|bad("Data kegiatan tidak valid."))?;
+        c.last_insert_rowid()
+    };
+    training_detail(State(s), u, Path(target)).await
+}
+async fn training_create(
+    s: State<AppState>,
+    u: StudentUser,
+    b: Json<Value>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    training_save(s, u, None, b).await
+}
+async fn training_update(
+    s: State<AppState>,
+    u: StudentUser,
+    id: Path<i64>,
+    b: Json<Value>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    training_save(s, u, Some(id), b).await
+}
+async fn training_delete(
+    State(s): State<AppState>,
+    u: StudentUser,
+    Path(id): Path<i64>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let c = s.connect().map_err(|_| err())?;
+    if c.execute(
+        "DELETE FROM student_trainings WHERE user_id=? AND id=?",
+        params![u.0.id, id],
+    )
+    .await
+    .map_err(|_| err())?
+        == 0
+    {
+        return Err(notfound("Kegiatan tidak ditemukan."));
+    }
+    Ok(Json(json!({"message":"Kegiatan berhasil dihapus."})))
+}
+
+async fn portfolio(
+    State(s): State<AppState>,
+    u: StudentUser,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let c = s.connect().map_err(|_| err())?;
+    let mut q=c.query("SELECT u.name,u.nim,u.email,u.created_at,p.study_program,p.faculty,p.phone,p.address,p.bio,p.photo FROM users u LEFT JOIN student_profiles p ON p.user_id=u.id WHERE u.id=?", [u.0.id]).await.map_err(|_|err())?;
+    let r = q.next().await.map_err(|_| err())?.ok_or_else(err)?;
+    let profile = json!({"name":get_text(&r,0),"nim":get_text(&r,1),"email":get_text(&r,2),"createdAt":get_text(&r,3),"studyProgram":get_text(&r,4),"faculty":get_text(&r,5),"phone":get_text(&r,6),"address":get_text(&r,7),"bio":get_text(&r,8),"photo":get_text(&r,9)});
+    let student_id = u.0.id;
+    let ach = achievement_list(
+        State(s.clone()),
+        StudentUser(crate::auth::AuthUser {
+            id: student_id,
+            role: "mahasiswa".into(),
+        }),
+        Query(HashMap::new()),
+    )
+    .await?
+    .0["items"]
+        .clone();
+    let org = orgs(
+        State(s.clone()),
+        StudentUser(crate::auth::AuthUser {
+            id: student_id,
+            role: "mahasiswa".into(),
+        }),
+        Query(HashMap::new()),
+    )
+    .await?
+    .0["items"]
+        .clone();
+    let train = trainings(
+        State(s.clone()),
+        StudentUser(crate::auth::AuthUser {
+            id: student_id,
+            role: "mahasiswa".into(),
+        }),
+        Query(HashMap::new()),
+    )
+    .await?
+    .0["items"]
+        .clone();
+    Ok(Json(
+        json!({"profile":profile,"achievements":ach.as_array().unwrap_or(&vec![]).iter().filter(|x|x["status"]=="Verified").cloned().collect::<Vec<_>>(),"organizations":org,"trainings":train}),
+    ))
+}
+#[derive(serde::Deserialize)]
+struct PageFilter {
+    page: Option<usize>,
+    search: Option<String>,
+    category: Option<String>,
+    read: Option<String>,
+}
+async fn notifications(
+    State(s): State<AppState>,
+    u: StudentUser,
+    Query(f): Query<PageFilter>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let c = s.connect().map_err(|_| err())?;
+    let mut q=c.query("SELECT id,achievement_name,category,previous_status,status,rejection_reason,read_at,created_at FROM student_notifications WHERE user_id=? ORDER BY created_at DESC,id DESC",[u.0.id]).await.map_err(|_|err())?;
+    let mut all = vec![];
+    while let Some(r) = q.next().await.map_err(|_| err())? {
+        let name = get_text(&r, 1);
+        let cat = get_text(&r, 2);
+        let read = r.get::<String>(6).ok();
+        if f.search.as_ref().is_some_and(|x| {
+            !format!("{name} {cat}")
+                .to_lowercase()
+                .contains(&x.to_lowercase())
+        }) || f
+            .category
+            .as_ref()
+            .is_some_and(|x| !x.is_empty() && x != &cat)
+            || f.read
+                .as_deref()
+                .is_some_and(|x| x == "unread" && read.is_some() || x == "read" && read.is_none())
+        {
+            continue;
+        }
+        all.push(json!({"id":get_i64(&r,0),"achievementName":name,"category":cat,"previousStatus":r.get::<String>(3).ok(),"status":get_text(&r,4),"rejectionReason":get_text(&r,5),"readAt":read,"createdAt":get_text(&r,7)}));
+    }
+    let total = all.len();
+    let unread = all.iter().filter(|x| x["readAt"].is_null()).count();
+    let page = f.page.unwrap_or(1).max(1);
+    let size = 10;
+    let pages = total.div_ceil(size).max(1);
+    let items: Vec<_> = all
+        .into_iter()
+        .skip((page.min(pages) - 1) * size)
+        .take(size)
+        .collect();
+    Ok(Json(
+        json!({"items":items,"summary":{"total":total,"unread":unread,"read":total-unread},"total":total,"page":page.min(pages),"pages":pages,"pagination":page_info(total,page.min(pages),size)}),
+    ))
+}
+async fn notification_read(
+    State(s): State<AppState>,
+    u: StudentUser,
+    Path(id): Path<i64>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let c = s.connect().map_err(|_| err())?;
+    c.execute("UPDATE student_notifications SET read_at=COALESCE(read_at,datetime('now')) WHERE id=? AND user_id=?",params![id,u.0.id]).await.map_err(|_|err())?;
+    let mut q=c.query("SELECT id,achievement_name,category,previous_status,status,rejection_reason,read_at,created_at FROM student_notifications WHERE id=? AND user_id=?",params![id,u.0.id]).await.map_err(|_|err())?;
+    let r = q
+        .next()
+        .await
+        .map_err(|_| err())?
+        .ok_or_else(|| notfound("Notifikasi tidak ditemukan."))?;
+    Ok(Json(
+        json!({"notification":{"id":get_i64(&r,0),"achievementName":get_text(&r,1),"category":get_text(&r,2),"previousStatus":r.get::<String>(3).ok(),"status":get_text(&r,4),"rejectionReason":get_text(&r,5),"readAt":r.get::<String>(6).ok(),"createdAt":get_text(&r,7)}}),
+    ))
+}
+async fn notification_all(
+    State(s): State<AppState>,
+    u: StudentUser,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let c = s.connect().map_err(|_| err())?;
+    c.execute("UPDATE student_notifications SET read_at=datetime('now') WHERE user_id=? AND read_at IS NULL",[u.0.id]).await.map_err(|_|err())?;
+    Ok(Json(json!({"message":"Notifikasi ditandai telah dibaca."})))
+}
+async fn favorites(
+    State(s): State<AppState>,
+    u: StudentUser,
+    Query(f): Query<HashMap<String, String>>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    favorite_query(s, u, f, false).await
+}
+async fn discover(
+    State(s): State<AppState>,
+    u: StudentUser,
+    Query(f): Query<HashMap<String, String>>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    favorite_query(s, u, f, true).await
+}
+async fn favorite_query(
+    s: AppState,
+    u: StudentUser,
+    f: HashMap<String, String>,
+    discover: bool,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let c = s.connect().map_err(|_| err())?;
+    let sql = if discover {
+        "SELECT u.id,u.name,u.nim,COALESCE(p.study_program,''),COALESCE(p.photo,''),(SELECT COUNT(*) FROM student_achievements a WHERE a.user_id=u.id AND a.status='Verified'),EXISTS(SELECT 1 FROM student_portfolio_favorites f WHERE f.student_id=? AND f.portfolio_owner_id=u.id) FROM users u JOIN student_portfolio_settings v ON v.user_id=u.id LEFT JOIN student_profiles p ON p.user_id=u.id WHERE u.role='mahasiswa' AND u.id<>? AND v.visibility='public' ORDER BY u.name"
+    } else {
+        "SELECT u.id,u.name,u.nim,COALESCE(p.study_program,''),COALESCE(p.photo,''),(SELECT COUNT(*) FROM student_achievements a WHERE a.user_id=u.id AND a.status='Verified'),1 FROM student_portfolio_favorites f JOIN users u ON u.id=f.portfolio_owner_id LEFT JOIN student_profiles p ON p.user_id=u.id WHERE f.student_id=? ORDER BY f.created_at DESC"
+    };
+    let mut q = if discover {
+        c.query(sql, params![u.0.id, u.0.id]).await
+    } else {
+        c.query(sql, [u.0.id]).await
+    }
+    .map_err(|_| err())?;
+    let search = f.get("search").cloned().unwrap_or_default().to_lowercase();
+    let program = f.get("studyProgram").cloned().unwrap_or_default();
+    let mut items = vec![];
+    while let Some(r) = q.next().await.map_err(|_| err())? {
+        let name = get_text(&r, 1);
+        let nim = get_text(&r, 2);
+        let study = get_text(&r, 3);
+        if !name.to_lowercase().contains(&search) && !nim.to_lowercase().contains(&search)
+            || !program.is_empty() && program != study
+        {
+            continue;
+        }
+        items.push(json!({"id":get_i64(&r,0),"name":name,"nim":nim,"studyProgram":study,"photo":get_text(&r,4),"verifiedAchievements":get_i64(&r,5),"isFavorite":r.get::<i64>(6).unwrap_or(0)!=0}));
+    }
+    let mut programs = items
+        .iter()
+        .filter_map(|i| i["studyProgram"].as_str())
+        .filter(|x| !x.is_empty())
+        .map(str::to_string)
+        .collect::<Vec<_>>();
+    programs.sort();
+    programs.dedup();
+    let mut total_query=c.query("SELECT COUNT(*) FROM student_portfolio_favorites f JOIN users u ON u.id=f.portfolio_owner_id WHERE f.student_id=? AND u.role='mahasiswa'",[u.0.id]).await.map_err(|_|err())?;
+    let saved_total = total_query
+        .next()
+        .await
+        .map_err(|_| err())?
+        .and_then(|r| r.get::<i64>(0).ok())
+        .unwrap_or(0);
+    Ok(Json(
+        json!({"items":items,"programs":programs,"total":saved_total}),
+    ))
+}
+async fn favorite_add(
+    State(s): State<AppState>,
+    u: StudentUser,
+    Json(b): Json<Value>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let c = s.connect().map_err(|_| err())?;
+    let nim = val(&b, "nim");
+    let mut q = c
+        .query(
+            "SELECT id,email FROM users WHERE nim=? AND role='mahasiswa' AND id<>?",
+            params![nim, u.0.id],
+        )
+        .await
+        .map_err(|_| err())?;
+    let r = q
+        .next()
+        .await
+        .map_err(|_| err())?
+        .ok_or_else(|| notfound("Portofolio tidak tersedia untuk disimpan."))?;
+    let id = get_i64(&r, 0);
+    let email = get_text(&r, 1);
+    let mut v = c
+        .query(
+            "SELECT visibility,allowed_emails FROM student_portfolio_settings WHERE user_id=?",
+            [id],
+        )
+        .await
+        .map_err(|_| err())?;
+    let row = v
+        .next()
+        .await
+        .map_err(|_| err())?
+        .ok_or_else(|| notfound("Portofolio tidak tersedia."))?;
+    let allow = get_text(&row, 0) == "public"
+        || get_text(&row, 0) == "restricted"
+            && attachment(&row, 1)
+                .as_array()
+                .is_some_and(|a| a.iter().any(|e| e.as_str() == Some(&email)));
+    if !allow {
+        return Err(notfound("Portofolio tidak tersedia untuk disimpan."));
+    }
+    c.execute("INSERT INTO student_portfolio_favorites(student_id,portfolio_owner_id) VALUES(?,?) ON CONFLICT DO NOTHING",params![u.0.id,id]).await.map_err(|_|err())?;
+    Ok(Json(json!({"message":"Portofolio berhasil disimpan."})))
+}
+async fn favorite_delete(
+    State(s): State<AppState>,
+    u: StudentUser,
+    Path(id): Path<i64>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let c = s.connect().map_err(|_| err())?;
+    if c.execute(
+        "DELETE FROM student_portfolio_favorites WHERE student_id=? AND portfolio_owner_id=?",
+        params![u.0.id, id],
+    )
+    .await
+    .map_err(|_| err())?
+        == 0
+    {
+        return Err(notfound("Portofolio tidak ditemukan di daftar favorit."));
+    }
+    Ok(Json(json!({"message":"Portofolio dihapus dari favorit."})))
+}
+async fn settings(
+    State(s): State<AppState>,
+    u: StudentUser,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let c = s.connect().map_err(|_| err())?;
+    let mut q=c.query("SELECT u.name,u.nim,u.email,u.created_at,COALESCE(p.study_program,''),COALESCE(a.language,'id'),COALESCE(v.visibility,'private') FROM users u LEFT JOIN student_profiles p ON p.user_id=u.id LEFT JOIN student_account_preferences a ON a.user_id=u.id LEFT JOIN student_portfolio_settings v ON v.user_id=u.id WHERE u.id=?",[u.0.id]).await.map_err(|_|err())?;
+    let r = q.next().await.map_err(|_| err())?.ok_or_else(err)?;
+    Ok(Json(
+        json!({"account":{"name":get_text(&r,0),"nim":get_text(&r,1),"email":get_text(&r,2),"createdAt":get_text(&r,3),"studyProgram":get_text(&r,4)},"preferences":{"language":get_text(&r,5),"visibility":get_text(&r,6)}}),
+    ))
+}
+async fn preference(
+    State(s): State<AppState>,
+    u: StudentUser,
+    Json(b): Json<Value>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let lang = val(&b, "language");
+    let vis = b
+        .get("visibility")
+        .and_then(Value::as_str)
+        .unwrap_or("private");
+    if !["id", "en"].contains(&lang.as_str()) || !["private", "public", "restricted"].contains(&vis)
+    {
+        return Err(bad("Preferensi tidak valid."));
+    }
+    let c = s.connect().map_err(|_| err())?;
+    c.execute("INSERT INTO student_account_preferences(user_id,language) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET language=excluded.language,updated_at=datetime('now')",params![u.0.id,lang.clone()]).await.map_err(|_|err())?;
+    c.execute("INSERT INTO student_portfolio_settings(user_id,visibility) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET visibility=excluded.visibility,updated_at=datetime('now')",params![u.0.id,vis]).await.map_err(|_|err())?;
+    Ok(Json(
+        json!({"preferences":{"language":lang,"visibility":vis}}),
+    ))
+}
+async fn password(
+    State(s): State<AppState>,
+    u: StudentUser,
+    Json(b): Json<Value>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let old = val(&b, "currentPassword");
+    let new = val(&b, "newPassword");
+    let confirm = val(&b, "confirmPassword");
+    if new.len() < 8
+        || new.len() > 72
+        || !new.chars().any(char::is_alphabetic)
+        || !new.chars().any(|c| c.is_ascii_digit())
+        || new != confirm
+    {
+        return Err(bad("Kata sandi baru tidak valid."));
+    }
+    let c = s.connect().map_err(|_| err())?;
+    let mut q = c
+        .query("SELECT password_hash FROM users WHERE id=?", [u.0.id])
+        .await
+        .map_err(|_| err())?;
+    let r = q.next().await.map_err(|_| err())?.ok_or_else(err)?;
+    if !verify(old, &get_text(&r, 0)).unwrap_or(false) {
+        return Err(bad("Kata sandi lama tidak sesuai."));
+    }
+    let h = hash(new, DEFAULT_COST).map_err(|_| err())?;
+    c.execute(
+        "UPDATE users SET password_hash=?,updated_at=datetime('now') WHERE id=?",
+        params![h, u.0.id],
+    )
+    .await
+    .map_err(|_| err())?;
+    Ok(Json(json!({"message":"Kata sandi berhasil diperbarui."})))
+}
+pub fn routes() -> Router<AppState> {
+    Router::new()
+        .route("/api/student/profile", get(profile).put(profile_update))
+        .route("/api/student/dashboard", get(dashboard))
+        .route(
+            "/api/student/achievements",
+            get(achievement_list).post(achievement_create),
+        )
+        .route(
+            "/api/student/achievements/{id}",
+            get(achievement_detail)
+                .put(achievement_update)
+                .delete(achievement_delete),
+        )
+        .route(
+            "/api/student/organizations",
+            get(orgs).post(organization_create),
+        )
+        .route(
+            "/api/student/organizations/{id}",
+            get(organization_detail)
+                .put(organization_update)
+                .delete(organization_delete),
+        )
+        .route(
+            "/api/student/trainings",
+            get(trainings).post(training_create),
+        )
+        .route(
+            "/api/student/trainings/{id}",
+            get(training_detail)
+                .put(training_update)
+                .delete(training_delete),
+        )
+        .route("/api/student/portfolio", get(portfolio))
+        .route("/api/student/notifications", get(notifications))
+        .route(
+            "/api/student/notifications/{id}/read",
+            patch(notification_read),
+        )
+        .route(
+            "/api/student/notifications/read-all",
+            patch(notification_all),
+        )
+        .route("/api/student/favorites", get(favorites).post(favorite_add))
+        .route("/api/student/favorites/discover", get(discover))
+        .route("/api/student/favorites/{nim}", delete(favorite_delete))
+        .route("/api/student/settings", get(settings))
+        .route("/api/student/settings/preferences", put(preference))
+        .route("/api/student/settings/password", put(password))
+}

@@ -1,0 +1,12 @@
+CREATE INDEX IF NOT EXISTS sessions_user_id_idx ON sessions(user_id);
+CREATE INDEX IF NOT EXISTS sessions_expires_at_idx ON sessions(expires_at);
+CREATE INDEX IF NOT EXISTS password_resets_expires_at_idx ON password_resets(expires_at);
+CREATE INDEX IF NOT EXISTS achievements_owner_date_idx ON student_achievements(user_id,activity_date DESC,id DESC);
+CREATE INDEX IF NOT EXISTS organizations_owner_period_idx ON student_organizations(user_id,start_date DESC,id DESC);
+CREATE INDEX IF NOT EXISTS trainings_owner_date_idx ON student_trainings(user_id,activity_date DESC,id DESC);
+CREATE INDEX IF NOT EXISTS favorites_owner_idx ON student_portfolio_favorites(student_id,created_at DESC);
+CREATE INDEX IF NOT EXISTS notifications_owner_date_idx ON student_notifications(user_id,created_at DESC,id DESC);
+CREATE INDEX IF NOT EXISTS activity_time_idx ON activity_logs(occurred_at DESC,id DESC);
+CREATE INDEX IF NOT EXISTS activity_user_idx ON activity_logs(user_id,occurred_at DESC);
+CREATE INDEX IF NOT EXISTS activity_action_idx ON activity_logs(action,occurred_at DESC);
+CREATE TRIGGER IF NOT EXISTS achievement_status_notification AFTER UPDATE OF status ON student_achievements WHEN OLD.status <> NEW.status BEGIN INSERT INTO student_notifications(user_id,achievement_name,category,previous_status,status,rejection_reason) VALUES(NEW.user_id,NEW.name,CASE NEW.status WHEN 'Verified' THEN 'verified' WHEN 'Rejected' THEN 'rejected' ELSE 'status' END,OLD.status,NEW.status,NEW.rejection_reason); END;

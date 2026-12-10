@@ -1,0 +1,36 @@
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies and build output
+node_modules/
+frontend/node_modules/
+backend-rust/target/
+frontend/dist/
+dist/
+
+# Runtime database files
+*.db
+*.db-wal
+*.db-shm
+
+# Uploaded user files
+uploads/*
+!uploads/.gitkeep
+backend-rust/uploads/*
+!backend-rust/uploads/.gitkeep
+
+# OS and temporary files
+.DS_Store
+Thumbs.db
+*.log
+*.bak
+*.old
+*Copy*
+coverage/
+.taste-skill/
+
+.pi/
+
+AGENTS.md
