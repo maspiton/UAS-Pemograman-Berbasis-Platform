@@ -1,7 +1,7 @@
 export const verificationStatuses = [
-  { id: 'verified', label: 'Terverifikasi', description: 'Prestasi yang telah disetujui.', color: '#a3e635' },
-  { id: 'pending', label: 'Menunggu verifikasi', description: 'Prestasi yang masih dalam peninjauan.', color: '#9ca3af' },
-  { id: 'rejected', label: 'Ditolak', description: 'Prestasi yang perlu diperiksa kembali.', color: '#1f2937' },
+  { id: 'verified', label: 'Terverifikasi', description: 'Prestasi yang telah disetujui.', color: '#fbbf24' },
+  { id: 'pending', label: 'Menunggu verifikasi', description: 'Prestasi yang masih dalam peninjauan.', color: '#6b7280' },
+  { id: 'rejected', label: 'Ditolak', description: 'Prestasi yang perlu diperiksa kembali.', color: '#1e3a8a' },
 ];
 
 // Summarize the authenticated student's records without modifying the source data.

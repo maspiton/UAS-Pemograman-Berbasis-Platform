@@ -65,7 +65,7 @@ export default function AuthForm({ auth, t }) {
         <NavigationLink
           page="login"
           navigate={navigate}
-          className="mb-5 inline-flex min-h-11 items-center gap-[7px] text-[16px] text-[#5f6875]"
+          className="mb-5 inline-flex min-h-11 items-center gap-[7px] text-[16px] text-ink-muted"
         >
           <ArrowLeft size={16} />
           {t("Kembali ke halaman masuk")}
@@ -94,7 +94,7 @@ export default function AuthForm({ auth, t }) {
         <div
           role="group"
           aria-label={t("Pilih hak akses")}
-          className="mb-7 flex gap-1 rounded-[10px] border border-[#e2e5e9] bg-[#e8eaed] p-[5px]"
+          className="mb-7 flex gap-1 rounded-[10px] border border-line bg-surface-muted p-[5px]"
         >
           {[
             ["mahasiswa", GraduationCap, "Mahasiswa"],
@@ -105,12 +105,12 @@ export default function AuthForm({ auth, t }) {
               type="button"
               aria-pressed={role === value}
               onClick={() => selectRole(value)}
-              className={`flex min-h-[50px] flex-1 items-center justify-center gap-2 rounded-[7px] border text-[17px] transition-colors hover:text-slate-brand ${role === value ? "border-[#dce0e4] bg-white font-semibold text-slate-brand shadow-[0_2px_4px_#1f293706]" : "border-transparent font-medium text-[#5f6875]"}`}
+              className={`flex min-h-[50px] flex-1 items-center justify-center gap-2 rounded-[7px] border text-[17px] transition-colors hover:text-primary ${role === value ? "border-primary bg-primary font-semibold text-white" : "border-transparent font-medium text-ink-muted hover:bg-surface"}`}
             >
               <Icon size={18} />
               {t(label)}
               {role === value && (
-                <span className="ml-1.5 size-[5px] rounded-full bg-[#679728] max-[760px]:ml-0" />
+                <span className="ml-1.5 size-[5px] rounded-full bg-primary max-[760px]:ml-0" />
               )}
             </button>
           ))}
@@ -180,7 +180,7 @@ export default function AuthForm({ auth, t }) {
         )}
         {creatingPassword && (
           <>
-            <div className="-mt-2.5 mb-5 flex gap-4 text-[14px] leading-[1.7] text-[#5f6875]">
+            <div className="-mt-2.5 mb-5 flex gap-4 text-[14px] leading-[1.7] text-ink-muted">
               {[
                 [password.length >= 8, "8 karakter"],
                 [
@@ -190,7 +190,7 @@ export default function AuthForm({ auth, t }) {
               ].map(([met, label]) => (
                 <span
                   key={label}
-                  className={`flex items-center gap-1 ${met ? "text-[#477019]" : ""}`}
+                  className={`flex items-center gap-1 ${met ? "text-primary" : ""}`}
                 >
                   <Check size={13} />
                   {t(label)}
@@ -212,12 +212,12 @@ export default function AuthForm({ auth, t }) {
           </>
         )}
         {page === "login" && (
-          <div className="-mt-0.5 mb-[22px] flex flex-wrap items-center justify-between gap-2 text-[16px] text-[#5f6875]">
-            <label className="flex min-h-11 cursor-pointer items-center gap-2 text-[#626b78]">
+          <div className="-mt-0.5 mb-[22px] flex flex-wrap items-center justify-between gap-2 text-[16px] text-ink-muted">
+            <label className="flex min-h-11 cursor-pointer items-center gap-2 text-ink-muted">
               <input
                 type="checkbox"
                 name="remember"
-                className="size-[18px] accent-lime-brand"
+                className="size-[18px] accent-accent"
               />
               {t("Ingat saya")}
             </label>
@@ -234,12 +234,12 @@ export default function AuthForm({ auth, t }) {
         <FormStatus status={status} t={t} />
       </form>
       {["login", "register"].includes(page) && (
-        <p className="mt-6 text-center text-[16px] leading-[2] text-[#5f6875] max-[760px]:leading-[1.8]">
+        <p className="mt-6 text-center text-[16px] leading-[2] text-ink-muted max-[760px]:leading-[1.8]">
           {t(page === "login" ? "Belum punya akun?" : "Sudah punya akun?")}{" "}
           <NavigationLink
             page={page === "login" ? "register" : "login"}
             navigate={navigate}
-            className="inline-flex items-center gap-[3px] text-slate-brand"
+            className="inline-flex items-center gap-[3px] text-primary"
           >
             {t(
               page === "login"
@@ -251,7 +251,7 @@ export default function AuthForm({ auth, t }) {
         </p>
       )}
       {page === "login" && role === "admin" && (
-        <p className="mt-[18px] flex items-center gap-[7px] text-[14px] leading-[1.7] text-[#5f6875]">
+        <p className="mt-[18px] flex items-center gap-[7px] text-[14px] leading-[1.7] text-ink-muted">
           <ShieldCheck size={16} className="shrink-0" />
           {t("Akun Admin disediakan oleh pengelola sistem.")}
         </p>

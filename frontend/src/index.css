@@ -1,16 +1,45 @@
 @import 'tailwindcss';
 
+/* Central palette. Tailwind utilities (bg-primary, text-accent, ...) and the
+   per-page stylesheets both read from these tokens, so a rebrand is one edit.
+
+   Flat editorial palette:
+   - primary  #1E3A8A  -> on-primary text #FFFFFF / #FBBF24
+   - accent   #FBBF24  -> on-accent text  #1E3A8A
+   - surface  #FFFFFF  -> ink text
+   - muted    #F3F4F6  -> secondary text + hairline dividers
+   No shadows or gradients; depth is expressed with 1px lines only. */
 @theme {
   --font-sans: 'Plus Jakarta Sans', sans-serif;
-  --color-slate-brand: #1f2937;
-  --color-lime-brand: #a3e635;
+
+  /* Brand */
+  --color-primary: #1e3a8a; /* Primary, on-accent text */
+  --color-accent: #fbbf24; /* Accent, on-primary emphasis text */
+
+  /* Surfaces */
+  --color-surface: #ffffff; /* Surface utama */
+  --color-surface-muted: #f3f4f6; /* Surface sekunder */
+
+  /* Text */
+  --color-ink: #111827;
+  --color-ink-strong: #111827;
+  --color-ink-muted: #374151;
+  --color-ink-subtle: #4b5563;
+
+  /* Text on primary surfaces (#FBBF24 is the allowed emphasis colour) */
+  --color-on-primary: #ffffff;
+  --color-on-primary-muted: #e5e7eb;
+
+  /* Lines & dividers (hairline, derived from the muted surface) */
+  --color-line: #e5e7eb;
+  --color-line-soft: #f3f4f6;
 }
 
 @layer base {
   :root {
     font-family: var(--font-sans);
-    color: var(--color-slate-brand);
-    background: #f3f4f6;
+    color: var(--color-ink-strong);
+    background: var(--color-surface);
     font-synthesis: none;
   }
   body {
@@ -33,15 +62,15 @@
     cursor: wait;
   }
   :focus-visible {
-    outline: 3px solid #477218;
-    outline-offset: 4px;
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
   }
 }
 
 /* Custom visual effects only; component layout and typography live in JSX. */
 .welcome-highlight {
   color: inherit;
-  background: linear-gradient(transparent 48%, #a3e635 48%, #a3e635 94%, transparent 94%);
+  background: linear-gradient(transparent 48%, var(--color-accent) 48%, var(--color-accent) 94%, transparent 94%);
   background-size: 0% 100%;
   background-repeat: no-repeat;
   background-position: left center;
@@ -59,7 +88,7 @@
 }
 
 .portfolio-grid {
-  background-image: linear-gradient(#ffffff06 1px, transparent 1px), linear-gradient(90deg, #ffffff06 1px, transparent 1px);
+  background-image: linear-gradient(#ffffff0f 1px, transparent 1px), linear-gradient(90deg, #ffffff0f 1px, transparent 1px);
   background-size: 32px 32px;
   mask-image: radial-gradient(ellipse, black 20%, transparent 70%);
 }

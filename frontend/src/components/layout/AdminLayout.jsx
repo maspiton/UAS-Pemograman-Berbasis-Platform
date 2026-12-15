@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { GraduationCap, Menu } from 'lucide-react';
+import { Menu } from 'lucide-react';
+import FstLogo from '../common/FstLogo.jsx';
 import { useLanguage } from '../../contexts/LanguageContext.jsx';
 import { adminMenuGroups, adminText } from '../../utils/adminNavigation.js';
 import AdminSidebar from './AdminSidebar.jsx';
@@ -51,16 +52,16 @@ export default function AdminLayout({ auth }) {
   };
 
   return (
-    <div className="min-h-svh bg-[#f3f4f6]">
-      <a href="#admin-content" className="fixed -top-24 left-4 z-50 rounded-lg bg-lime-brand px-4 py-3 text-[14px] font-semibold text-slate-brand focus:top-4">{text('Lewati ke konten', 'Skip to content')}</a>
+    <div className="min-h-svh bg-surface-muted">
+      <a href="#admin-content" className="fixed -top-24 left-4 z-50 rounded-lg bg-accent px-4 py-3 text-[14px] font-semibold text-primary focus:top-4">{text('Lewati ke konten', 'Skip to content')}</a>
       <aside aria-label={text('Sidebar admin', 'Admin sidebar')} className={`fixed inset-y-0 left-0 hidden transition-[width] duration-200 lg:block ${collapsed ? 'w-20' : 'w-80'}`}>
         <AdminSidebar {...sidebarProps} collapsed={collapsed} onToggle={() => setCollapsed(value => !value)} />
       </aside>
-      <header className="flex min-h-18 items-center justify-between gap-3 border-b border-gray-200 px-5 py-3 lg:hidden">
-        <div className="flex items-center gap-3"><GraduationCap size={24} aria-hidden="true" /><span className="text-[14px] font-semibold">Student Portfolio</span></div>
-        <button type="button" aria-label={text('Buka menu admin', 'Open admin menu')} aria-expanded={menuOpen} aria-controls="admin-mobile-menu" onClick={() => setMenuOpen(true)} className="grid size-11 shrink-0 place-items-center rounded-lg border border-gray-300 transition-colors hover:bg-gray-200 active:scale-95"><Menu size={21} aria-hidden="true" /></button>
+      <header className="flex min-h-18 items-center justify-between gap-3 border-b border-line bg-surface px-5 py-3 text-primary lg:hidden">
+        <div className="flex items-center gap-3"><FstLogo className="size-9" /><span className="text-[14px] font-semibold">Student Portfolio</span></div>
+        <button type="button" aria-label={text('Buka menu admin', 'Open admin menu')} aria-expanded={menuOpen} aria-controls="admin-mobile-menu" onClick={() => setMenuOpen(true)} className="grid size-11 shrink-0 place-items-center rounded-lg border border-line text-primary transition-colors hover:bg-surface-muted"><Menu size={21} aria-hidden="true" /></button>
       </header>
-      <dialog ref={dialogRef} id="admin-mobile-menu" aria-label={text('Navigasi admin', 'Admin navigation')} onClose={() => setMenuOpen(false)} className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none border-0 bg-slate-brand p-0 text-white backdrop:bg-slate-brand/40 lg:hidden">
+      <dialog ref={dialogRef} id="admin-mobile-menu" aria-label={text('Navigasi admin', 'Admin navigation')} onClose={() => setMenuOpen(false)} className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none border-0 bg-primary p-0 text-white backdrop:bg-primary/40 lg:hidden">
         {menuOpen && <AdminSidebar {...sidebarProps} idPrefix="admin-mobile" onClose={() => setMenuOpen(false)} />}
       </dialog>
       <main id="admin-content" tabIndex={-1} aria-label={activeLabel} className={`min-h-[calc(100svh-4.5rem)] outline-none transition-[margin-left] duration-200 lg:min-h-svh ${collapsed ? 'lg:ml-20' : 'lg:ml-80'}`}>

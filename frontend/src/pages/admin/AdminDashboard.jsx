@@ -24,20 +24,40 @@ const summaryCards = [
   { key: 'rejected', label: 'Prestasi ditolak', en: 'Rejected achievements', icon: CircleAlert, tone: 'white' },
 ];
 
+const CATEGORY_COLORS = {
+  Akademik: '#fbbf24',
+  'Non-akademik': '#ffffff',
+  Kompetisi: '#93c5fd',
+  Pelatihan: '#fde68a',
+  Penelitian: '#cbd5e1',
+  Organisasi: '#60a5fa',
+  'Pengabdian masyarakat': '#e5e7eb',
+};
+const FALLBACK_COLORS = ['#fbbf24', '#ffffff', '#93c5fd', '#fde68a', '#cbd5e1', '#60a5fa', '#e5e7eb'];
+
 function EmptyChart({ message }) {
   return <div className="admin-chart-empty"><div className="admin-empty-chart-grid" aria-hidden="true"><i /><i /><i /><i /></div><div><BarChart3 size={24} aria-hidden="true" /><p>{message}</p></div></div>;
 }
 
-function DonutChart({ data, message }) {
+function DonutChart({ data, message, language }) {
   const total = data.reduce((sum, item) => sum + item.value, 0);
   if (!total) return <EmptyChart message={message} />;
   let current = 0;
-  const stops = data.map(item => {
+  const stops = data.filter(item => item.value > 0).map(item => {
     const start = current;
     current += item.value / total * 360;
     return `${item.color} ${start}deg ${current}deg`;
   }).join(', ');
-  return <div className="admin-donut-layout"><div className="admin-donut" style={{ background: `conic-gradient(${stops})` }}><span>{total}<small>total</small></span></div><ul className="admin-legend">{data.map(item => <li key={item.label}><span style={{ backgroundColor: item.color }} />{item.label}<strong>{item.value}</strong></li>)}</ul></div>;
+  const totalValue = total.toLocaleString(language === 'id' ? 'id-ID' : 'en-US');
+  return <div className="admin-donut-layout">
+    <div className="admin-donut" style={{ background: stops ? `conic-gradient(${stops})` : 'none' }}>
+      <div className="admin-donut-center">
+        <span className="admin-donut-value">{totalValue}</span>
+        <span className="admin-donut-label">{language === 'id' ? 'total' : 'total'}</span>
+      </div>
+    </div>
+    <ul className="admin-legend">{data.map(item => <li key={item.label} className={item.value > 0 ? undefined : 'is-empty'}><span className="admin-legend-dot" style={{ backgroundColor: item.color }} />{item.label}<strong>{item.value}</strong></li>)}</ul>
+  </div>;
 }
 
 function YearChart({ data, message }) {
@@ -77,7 +97,7 @@ export default function AdminDashboard({ user, data = null, onOpenVerification }
     return !value || Number.isNaN(date.getTime()) ? '—' : new Intl.DateTimeFormat(language === 'en' ? 'en-GB' : 'id-ID', { day: 'numeric', month: 'short', year: 'numeric' }).format(date);
   };
   const adminName = user?.name?.split(' ')[0] || text('Admin', 'Admin');
-  const categoryData = dashboard.categories.map((item, index) => ({ ...item, color: ['#a3e635', '#ffffff', '#cbd5e1', '#94a3b8'][index % 4] }));
+  const categoryData = dashboard.categories.map((item, index) => ({ ...item, color: CATEGORY_COLORS[item.label] || FALLBACK_COLORS[index % FALLBACK_COLORS.length] }));
   dashboard.activities = dashboard.activities.map(item => ({ ...item, timeLabel: formatDate(item.createdAt) }));
   dashboard.pendingSubmissions = dashboard.pendingSubmissions.map(item => ({ ...item, submittedAt: formatDate(item.submittedAt) }));
   const unavailableMessage = loading ? text('Memuat data...', 'Loading data...') : text('Data belum tersedia.', 'Data unavailable.');
@@ -95,7 +115,7 @@ export default function AdminDashboard({ user, data = null, onOpenVerification }
     </section>
 
     <section className="admin-chart-grid" aria-label={text('Visualisasi prestasi', 'Achievement visualizations')}>
-      <article className="admin-panel dark-panel"><SectionHeader icon={ChartNoAxesCombined} title={text('Prestasi berdasarkan kategori', 'Achievements by category')} description={text('Distribusi prestasi pada setiap kategori.', 'Achievement distribution by category.')} /><DonutChart data={categoryData} message={available ? text('Grafik akan tampil setelah data prestasi tersedia.', 'The chart will appear when achievement data is available.') : unavailableMessage} /></article>
+      <article className="admin-panel dark-panel"><SectionHeader icon={ChartNoAxesCombined} title={text('Prestasi berdasarkan kategori', 'Achievements by category')} description={text('Distribusi prestasi pada setiap kategori.', 'Achievement distribution by category.')} /><DonutChart data={categoryData} language={language} message={available ? text('Grafik akan tampil setelah data prestasi tersedia.', 'The chart will appear when achievement data is available.') : unavailableMessage} /></article>
       <article className="admin-panel"><SectionHeader icon={BarChart3} title={text('Prestasi berdasarkan tahun', 'Achievements by year')} description={text('Perkembangan jumlah prestasi dari tahun ke tahun.', 'Achievement growth over time.')} /><YearChart data={dashboard.years} message={available ? text('Grafik akan tampil setelah data prestasi tersedia.', 'The chart will appear when achievement data is available.') : unavailableMessage} /></article>
     </section>
 

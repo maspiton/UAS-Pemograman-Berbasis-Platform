@@ -98,7 +98,7 @@ export default function Portfolio({ sharedNim }) {
     QRCode.toDataURL(portfolioUrl, {
       width: 160,
       margin: 1,
-      color: { dark: "#1f2937", light: "#ffffff" },
+      color: { dark: "#1e3a8a", light: "#ffffff" },
     })
       .then(setQr)
       .catch(() => {});

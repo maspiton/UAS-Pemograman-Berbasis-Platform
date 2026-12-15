@@ -17,7 +17,7 @@ export default function FormField({
         {t(label)}
       </label>
       <div
-        className={`flex items-center rounded-lg border bg-white pl-3.5 text-[#8a919c] transition-[border-color,box-shadow] focus-within:border-[#477218] focus-within:shadow-[0_0_0_3px_#47721830] ${error ? "border-[#a32c32]" : "border-[#d8dce1]"}`}
+        className={`flex items-center rounded-lg border bg-surface pl-3.5 text-ink-muted transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-accent ${error ? "border-primary" : "border-line"}`}
       >
         <Icon size={18} className="shrink-0" aria-hidden="true" />
         <input
@@ -30,12 +30,12 @@ export default function FormField({
           }
           aria-invalid={!!error}
           aria-describedby={error ? `${name}-error` : undefined}
-          className="h-14 min-w-0 w-full rounded-md border-0 bg-transparent px-3 text-[18px] text-slate-brand outline-none placeholder:text-[17px] placeholder:text-[#9298a2] focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[#477218] max-[760px]:placeholder:text-[16px]"
+          className="h-14 min-w-0 w-full rounded-md border-0 bg-transparent px-3 text-[18px] text-primary outline-none placeholder:text-[17px] placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-primary max-[760px]:placeholder:text-[16px]"
         />
         {password && (
           <button
             type="button"
-            className="grid min-h-14 min-w-12 place-items-center text-[#7c8490] hover:text-slate-brand"
+            className="grid min-h-14 min-w-12 place-items-center text-ink-muted hover:text-primary"
             aria-label={t(
               visible ? "Sembunyikan kata sandi" : "Tampilkan kata sandi",
             )}
@@ -47,7 +47,7 @@ export default function FormField({
       </div>
       {error && (
         <p
-          className="mt-[7px] text-[14px] leading-[1.7] text-[#a32c32]"
+          className="mt-[7px] text-[14px] leading-[1.7] font-medium text-primary"
           id={`${name}-error`}
         >
           {t(error)}

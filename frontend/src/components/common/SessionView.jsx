@@ -22,8 +22,8 @@ export default function SessionView({ auth, t, language }) {
           ["Email", user.email],
           ["Hak akses", role],
         ].map(([label, value]) => (
-          <div key={label} className="border-b border-[#d8dce1] py-3.5">
-            <dt className="text-[15px] text-[#69717e]">{t(label)}</dt>
+          <div key={label} className="border-b border-line py-3.5">
+            <dt className="text-[15px] text-ink-muted">{t(label)}</dt>
             <dd className="mt-[5px] text-[17px] wrap-anywhere">{value}</dd>
           </div>
         ))}

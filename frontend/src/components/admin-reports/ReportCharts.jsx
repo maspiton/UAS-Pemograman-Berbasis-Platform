@@ -1,6 +1,6 @@
 import { reportCategory } from '../../utils/adminReportLanguage.js';
 
-const colors = ['#a3e635', '#1f2937', '#64748b', '#d1d5db', '#65a30d', '#9ca3af', '#e5e7eb'];
+const colors = ['#1e3a8a', '#fbbf24', '#111827', '#4b5563', '#d1d5db', '#e5e7eb', '#f3f4f6'];
 
 export function CategoryChart({ data, text, language }) {
   const total = data.reduce((sum, item) => sum + item.value, 0);

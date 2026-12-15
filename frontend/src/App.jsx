@@ -34,19 +34,19 @@ function AuthLayout() {
   }
   return (
     <main className="grid min-h-svh grid-cols-[minmax(0,48fr)_minmax(0,52fr)] gap-4 overflow-x-clip p-4 max-[760px]:grid-cols-1 max-[760px]:gap-0 max-[760px]:p-0">
-      <a href="#auth-form" className="fixed -top-[100px] left-6 z-10 rounded-lg bg-lime-brand p-3.5 focus:top-5">
+      <a href="#auth-form" className="fixed -top-[100px] left-6 z-10 rounded-lg bg-accent p-3.5 text-primary focus:top-5">
         {t('Lewati ke formulir')}
       </a>
       <StoryPanel t={t} language={language} onNavigate={auth.navigate} showStudyPrograms={auth.page === 'login'} />
       <section className="animate-form flex flex-col px-9 pt-6 pb-3 max-[1100px]:px-5 max-[760px]:min-h-[65svh] max-[760px]:p-6">
-        <div className="flex items-center justify-between gap-4 text-[14px] leading-[1.7] text-[#5f6875]">
+        <div className="flex items-center justify-between gap-4 text-[14px] leading-[1.7] text-ink-muted">
           <span>{t('Portal akademik mahasiswa')}</span>
           <LanguageSwitcher language={language} onToggle={toggleLanguage} />
         </div>
         <div id="auth-form" tabIndex={-1} className="m-auto w-full max-w-[480px] py-12 outline-none max-[760px]:pt-4 max-[760px]:pb-10">
           <AppRoutes auth={auth} t={t} language={language} />
         </div>
-        <footer className="flex justify-between gap-3 text-[14px] leading-[1.7] text-[#5f6875] max-[760px]:flex-wrap max-[760px]:text-[13px]">
+        <footer className="flex justify-between gap-3 text-[14px] leading-[1.7] text-ink-muted max-[760px]:flex-wrap max-[760px]:text-[13px]">
           <span>{t('Fakultas Sains dan Teknologi')}</span>
           <span>Student Portfolio</span>
         </footer>

@@ -44,7 +44,7 @@ export function fillPrintWindow(target, items, filters, text, language) {
   doc.title = text.title;
   doc.documentElement.lang = language;
   const style = doc.createElement('style');
-  style.textContent = 'body{font:12px Arial,sans-serif;color:#1f2937;margin:28px}h1{font-size:24px}p{line-height:1.6}table{width:100%;border-collapse:collapse}th,td{padding:9px;border:1px solid #d1d5db;text-align:left;overflow-wrap:anywhere}th{background:#f3f4f6}thead{display:table-header-group}tr{break-inside:avoid}@page{size:A4 landscape;margin:12mm}';
+  style.textContent = 'body{font:12px Arial,sans-serif;color:#1e3a8a;margin:28px}h1{font-size:24px}p{line-height:1.6}table{width:100%;border-collapse:collapse}th,td{padding:9px;border:1px solid #d1d5db;text-align:left;overflow-wrap:anywhere}th{background:#f3f4f6}thead{display:table-header-group}tr{break-inside:avoid}@page{size:A4 landscape;margin:12mm}';
   doc.head.append(style);
   const heading = doc.createElement('h1'); heading.textContent = text.title; doc.body.append(heading);
   for (const line of [`${text.active}: ${filterDescription(filters, text, language)}`, `${text.generated}: ${new Date().toLocaleString(language === 'en' ? 'en-GB' : 'id-ID')}`, `${text.total}: ${items.length}`]) {

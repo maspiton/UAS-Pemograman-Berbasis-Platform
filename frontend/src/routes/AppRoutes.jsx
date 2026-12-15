@@ -9,7 +9,7 @@ const pages = { login: Login, register: Register, forgot: ForgotPassword, reset:
 
 export default function AppRoutes({ auth, t, language }) {
   if (auth.sessionLoading) return (
-    <div role="status" className="flex min-h-[300px] items-center justify-center gap-3 text-[17px] text-[#69717e]">
+    <div role="status" className="flex min-h-[300px] items-center justify-center gap-3 text-[17px] text-ink-muted">
       <LoaderCircle className="animate-spin" />
       {t('Memeriksa sesi...')}
     </div>
