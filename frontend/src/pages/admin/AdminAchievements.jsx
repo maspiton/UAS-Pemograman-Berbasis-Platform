@@ -5,6 +5,7 @@ import {
   CalendarDays,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   Download,
   Eye,
   FileText,
@@ -17,11 +18,13 @@ import {
 } from "lucide-react";
 import { useLanguage } from "../../contexts/LanguageContext.jsx";
 import { adminAchievementService } from "../../services/adminAchievementService.js";
+import { programsForFaculty } from "../../utils/academicPrograms.js";
 import {
   achievementDate,
   achievementLabel,
   achievementRange,
   attachmentBlob,
+  decadeYears,
 } from "../../utils/adminAchievements.js";
 import "./admin-achievements.css";
 
@@ -51,7 +54,10 @@ const copy = {
     ],
     search: "Cari nama prestasi, mahasiswa, atau NIM",
     allCategories: "Semua kategori",
+    allPrograms: "Semua program studi",
     allYears: "Semua tahun",
+    previousDecade: "Dekade sebelumnya",
+    nextDecade: "Dekade berikutnya",
     newest: "Terbaru",
     oldest: "Terlama",
     name: "Nama prestasi",
@@ -106,7 +112,10 @@ const copy = {
     ],
     search: "Search achievement, student, or student ID",
     allCategories: "All categories",
+    allPrograms: "All study programs",
     allYears: "All years",
+    previousDecade: "Previous decade",
+    nextDecade: "Next decade",
     newest: "Newest",
     oldest: "Oldest",
     name: "Achievement name",
@@ -401,7 +410,11 @@ export default function AdminAchievements() {
   const text = copy[language];
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
+  const [studyProgram, setStudyProgram] = useState("");
   const [year, setYear] = useState("");
+  const [yearPickerOpen, setYearPickerOpen] = useState(false);
+  const [yearDecade, setYearDecade] = useState(() => Math.floor(new Date().getFullYear() / 10) * 10);
+  const yearPickerRef = useRef(null);
   const [sort, setSort] = useState("newest");
   const [page, setPage] = useState(1);
   const [data, setData] = useState(EMPTY_DATA);
@@ -418,9 +431,22 @@ export default function AdminAchievements() {
     },
     [],
   );
+  useEffect(() => {
+    if (!yearPickerOpen) return undefined;
+    const close = (event) => {
+      if (!yearPickerRef.current?.contains(event.target)) setYearPickerOpen(false);
+    };
+    const escape = (event) => event.key === "Escape" && setYearPickerOpen(false);
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [yearPickerOpen]);
   const filters = useMemo(
-    () => ({ search: query, category, year, sort, page, pageSize: PAGE_SIZE }),
-    [query, category, year, sort, page],
+    () => ({ search: query, category, studyProgram, year, sort, page, pageSize: PAGE_SIZE }),
+    [query, category, studyProgram, year, sort, page],
   );
   useEffect(() => {
     let cancelled = false;
@@ -567,7 +593,15 @@ export default function AdminAchievements() {
               placeholder={text.search}
             />
           </label>
-          <label className="achievement-select">
+          <label className="achievement-select achievement-select-chevron">
+            <span className="sr-only">{text.allPrograms}</span>
+            <select value={studyProgram} onChange={(event) => change(setStudyProgram)(event.target.value)}>
+              <option value="">{text.allPrograms}</option>
+              {programsForFaculty("Fakultas Sains dan Teknologi").map((item) => <option key={item} value={item}>{item}</option>)}
+            </select>
+            <ChevronDown size={16} aria-hidden="true" />
+          </label>
+          <label className="achievement-select achievement-select-chevron">
             <span className="sr-only">{text.category}</span>
             <select
               value={category}
@@ -580,21 +614,19 @@ export default function AdminAchievements() {
                 </option>
               ))}
             </select>
+            <ChevronDown size={16} aria-hidden="true" />
           </label>
-          <label className="achievement-select">
-            <span className="sr-only">{text.year}</span>
-            <select
-              value={year}
-              onChange={(event) => change(setYear)(event.target.value)}
-            >
-              <option value="">{text.allYears}</option>
-              {data.years?.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="year-picker" ref={yearPickerRef}>
+            <button type="button" className="achievement-select year-picker-trigger" aria-expanded={yearPickerOpen} onClick={() => { setYearPickerOpen((open) => !open); setYearDecade(Math.floor(Number(year || new Date().getFullYear()) / 10) * 10); }}>
+              <CalendarDays size={16} aria-hidden="true" />
+              <span>{year || text.allYears}</span><ChevronDown size={16} aria-hidden="true" />
+            </button>
+            {yearPickerOpen && <div className="year-picker-popover" role="dialog" aria-label={text.year}>
+              <div className="year-picker-heading"><button type="button" aria-label={text.previousDecade} disabled={yearDecade <= 1900} onClick={() => setYearDecade((value) => Math.max(1900, value - 10))}>‹</button><strong>{yearDecade}–{yearDecade + 9}</strong><button type="button" aria-label={text.nextDecade} onClick={() => setYearDecade((value) => value + 10)}>›</button></div>
+              <div className="year-picker-grid">{decadeYears(yearDecade, new Date().getFullYear()).map((item) => <button type="button" key={item} className={`${item === year ? "is-selected" : ""} ${item === String(new Date().getFullYear()) ? "is-current" : ""}`} aria-label={item} onClick={() => { change(setYear)(item); setYearPickerOpen(false); }}>{item}</button>)}</div>
+              <button type="button" className="year-picker-reset" onClick={() => { change(setYear)(""); setYearPickerOpen(false); }}>{text.allYears}</button>
+            </div>}
+          </div>
           <label className="achievement-select">
             <span className="sr-only">
               {language === "en" ? "Sort achievements" : "Urutkan prestasi"}
@@ -605,8 +637,6 @@ export default function AdminAchievements() {
             >
               <option value="newest">{text.newest}</option>
               <option value="oldest">{text.oldest}</option>
-              <option value="name">{text.name}</option>
-              <option value="student">{text.student}</option>
             </select>
             <ArrowDownUp size={16} aria-hidden="true" />
           </label>
@@ -652,15 +682,15 @@ export default function AdminAchievements() {
                       <strong>{item.name}</strong>
                     </td>
                     <td>
-                      <div className="achievement-student">
-                        <UserRound size={16} aria-hidden="true" />
-                        <span>
-                          <strong>{item.studentName}</strong>
-                          <small>
+                      <span className="achievement-student-text">
+                        <strong>{item.studentName}</strong>
+                        <small>
                             {text.nim}: {item.nim}
-                          </small>
-                        </span>
-                      </div>
+                        </small>
+                        <small className="achievement-student-program">
+                          {item.study_program || item.studyProgram || "—"}
+                        </small>
+                      </span>
                     </td>
                     <td>{achievementLabel(item.category, language)}</td>
                     <td>{achievementLabel(item.level, language)}</td>

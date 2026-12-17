@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import {
   achievementDate,
   achievementLabel,
+  decadeYears,
   achievementRange,
   attachmentBlob,
 } from "../src/utils/adminAchievements.js";
@@ -15,8 +16,19 @@ test("admin achievement layout isolates search and table styles and centers deta
   assert.doesNotMatch(page, /<Search\b|className="achievement-search"/);
   assert.match(page, /className="admin-achievement-table"/);
   assert.doesNotMatch(css, /\.achievement-table(?=[\s.{:#])/);
-  assert.match(css, /\.admin-achievement-table\s*\{[^}]*min-width: 1280px;[^}]*table-layout: auto;/);
+  assert.match(css, /\.admin-achievement-table\s*\{[^}]*table-layout: fixed;/);
+  assert.match(page, /allPrograms/);
+  assert.match(page, /item\.study_program \|\| item\.studyProgram \|\| "—"/);
+  assert.match(page, /className="achievement-student-program"/);
+  assert.doesNotMatch(page, /<UserRound size=\{16\} aria-hidden="true" \/>/);
+  assert.doesNotMatch(page, /className="achievement-student"/);
+  assert.doesNotMatch(page, /value="name"|value="student"/);
   assert.match(css, /\.achievement-admin-dialog\s*\{[^}]*position: fixed;[^}]*inset: 0;[^}]*margin: auto;[^}]*overflow-y: auto;/);
+});
+
+test("year picker provides a decade grid and supports reset", () => {
+  assert.deepEqual(decadeYears(2026, 2026), ["2020", "2021", "2022", "2023", "2024", "2025", "2026", "2027", "2028", "2029"]);
+  assert.deepEqual(decadeYears("", 2026), decadeYears(2026, 2026));
 });
 
 test("achievement ranges handle empty and partial pages", () => {

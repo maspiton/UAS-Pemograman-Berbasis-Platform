@@ -9,7 +9,9 @@ use axum::{
     Json, Router,
 };
 use bcrypt::{hash, verify, DEFAULT_COST};
-use libsql::params;
+use libsql::{params, Value as DbValue};
+#[cfg(test)]
+use libsql::Builder;
 use serde_json::{json, Value};
 use std::collections::HashMap;
 type ApiResult = Result<Json<Value>, (StatusCode, Json<Value>)>;
@@ -673,53 +675,70 @@ async fn trainings(
         json!({"items":all.into_iter().skip((page-1)*size).take(size).collect::<Vec<_>>(),"total":total,"page":page,"pages":pages,"pageSize":size,"organizers":organizers,"years":years,"summary":{"total":total,"students":unique_students,"trainings":total-seminars,"seminars":seminars,"certificates":certificates}}),
     ))
 }
+async fn filtered_values(c: &libsql::Connection, sql: &str, values: &[DbValue]) -> Result<Vec<String>, libsql::Error> {
+    let mut query = c.query(sql, values.to_vec()).await?;
+    let mut result = Vec::new();
+    while let Some(row) = query.next().await? {
+        result.push(get_text(&row, 0));
+    }
+    Ok(result)
+}
+
+fn achievement_db_error(context: &str, error: impl std::fmt::Display) -> (StatusCode, Json<Value>) {
+    eprintln!("[admin achievements] {context}: {error}");
+    db_error()
+}
+
+fn achievement_filter(f: &HashMap<String, String>) -> (String, Vec<DbValue>) {
+    let mut clauses = vec!["1=1".to_string()];
+    let mut values = Vec::new();
+    if let Some(value) = active_filter(f.get("search")) {
+        clauses.push("lower(a.name || ' ' || u.name || ' ' || coalesce(u.nim,'')) LIKE '%' || lower(?) || '%'".into());
+        values.push(DbValue::Text(value.to_owned()));
+    }
+    if let Some(value) = active_filter(f.get("category")) {
+        clauses.push("a.category = ?".into());
+        values.push(DbValue::Text(value.to_owned()));
+    }
+    if let Some(value) = active_filter(f.get("year")) {
+        clauses.push("a.activity_date LIKE ? || '%'".into());
+        values.push(DbValue::Text(value.to_owned()));
+    }
+    if let Some(value) = active_filter(f.get("studyProgram")) {
+        clauses.push("trim(coalesce(p.study_program,'')) = trim(?)".into());
+        values.push(DbValue::Text(value.to_owned()));
+    }
+    (clauses.join(" AND "), values)
+}
+
 async fn admin_achievements(
     State(s): State<AppState>,
     _: AdminUser,
     Query(f): Query<HashMap<String, String>>,
 ) -> ApiResult {
-    let c = s.connect().map_err(|_| db_error())?;
-    let mut q=c.query("SELECT a.id,a.name,a.category,a.level,a.organizer,a.activity_date,a.award,a.description,a.status,a.rejection_reason,a.certificate,a.photos,u.name,u.nim,a.created_at FROM student_achievements a JOIN users u ON u.id=a.user_id ORDER BY a.activity_date DESC",()).await.map_err(|_|db_error())?;
-    let mut all = vec![];
-    while let Some(r) = q.next().await.map_err(|_| db_error())? {
-        let name = get_text(&r, 1);
-        let student = get_text(&r, 12);
-        let nim = get_text(&r, 13);
-        let category = get_text(&r, 2);
-        let date = get_text(&r, 5);
-        let status = get_text(&r, 8);
-        let term = f.get("search").cloned().unwrap_or_default().to_lowercase();
-        if !format!("{name} {student} {nim}")
-            .to_lowercase()
-            .contains(&term)
-            || f.get("category")
-                .is_some_and(|v| !v.is_empty() && v != &category)
-            || f.get("year")
-                .is_some_and(|v| !v.is_empty() && !date.starts_with(v))
-        {
-            continue;
-        }
-        all.push(json!({"id":get_i64(&r,0),"name":name,"category":category,"level":get_text(&r,3),"organizer":get_text(&r,4),"activityDate":date,"year":date.get(..4).unwrap_or(""),"award":get_text(&r,6),"description":get_text(&r,7),"status":status,"rejectionReason":get_text(&r,9),"certificate":json_text(r.get::<String>(10).ok()),"photos":json_text(r.get::<String>(11).ok()),"studentName":student,"nim":nim,"submittedAt":get_text(&r,14)}));
-    }
-    let total = all.len();
-    let summary = json!({"total":total,"Verified":all.iter().filter(|x|x["status"]=="Verified").count(),"Pending":all.iter().filter(|x|x["status"]=="Pending").count(),"Rejected":all.iter().filter(|x|x["status"]=="Rejected").count(),"categories":all.iter().map(|x|x["category"].as_str().unwrap_or("")).collect::<std::collections::BTreeSet<_>>().len()});
-    let categories = all
-        .iter()
-        .map(|x| x["category"].as_str().unwrap_or("").to_owned())
-        .collect::<std::collections::BTreeSet<_>>()
-        .into_iter()
-        .collect::<Vec<_>>();
-    let years = all
-        .iter()
-        .map(|x| x["year"].as_str().unwrap_or("").to_owned())
-        .collect::<std::collections::BTreeSet<_>>()
-        .into_iter()
-        .rev()
-        .collect::<Vec<_>>();
+    let c = s.connect().map_err(|e| achievement_db_error("connect", e))?;
+    let (where_sql, mut values) = achievement_filter(&f);
+    let base = " FROM student_achievements a JOIN users u ON u.id=a.user_id LEFT JOIN student_profiles p ON p.user_id=a.user_id ";
+    let filter_values_len = values.len();
+    let mut count_query = c.query(&format!("SELECT COUNT(*){base}WHERE {where_sql}"), values.clone()).await.map_err(|e| achievement_db_error("count query", e))?;
+    let count_row = count_query.next().await.map_err(|e| achievement_db_error("count row", e))?.ok_or_else(db_error)?;
+    let total = get_i64(&count_row, 0).max(0) as usize;
     let (page, size, pages) = paging(&f, total);
-    Ok(Json(
-        json!({"items":all.into_iter().skip((page-1)*size).take(size).collect::<Vec<_>>(),"total":total,"page":page,"pages":pages,"pageSize":size,"summary":summary,"categories":categories,"years":years}),
-    ))
+    let order = if f.get("sort").is_some_and(|v| v.eq_ignore_ascii_case("oldest")) { "ASC" } else { "DESC" };
+    let data_sql = format!("SELECT a.id,a.name,a.category,a.level,a.organizer,a.activity_date,a.award,a.description,a.status,a.rejection_reason,a.certificate,a.photos,u.name,u.nim,a.created_at,COALESCE(p.study_program,''){base}WHERE {where_sql} ORDER BY a.activity_date {order}, a.id {order} LIMIT ? OFFSET ?");
+    values.push(DbValue::Integer(size as i64));
+    values.push(DbValue::Integer(((page - 1) * size) as i64));
+    let mut q = c.query(&data_sql, values.clone()).await.map_err(|e| achievement_db_error("data query", e))?;
+    let mut items = vec![];
+    while let Some(r) = q.next().await.map_err(|e| achievement_db_error("data row", e))? {
+        let date = get_text(&r, 5);
+        items.push(json!({"id":get_i64(&r,0),"name":get_text(&r,1),"category":get_text(&r,2),"level":get_text(&r,3),"organizer":get_text(&r,4),"activityDate":date,"year":date.get(..4).unwrap_or(""),"award":get_text(&r,6),"description":get_text(&r,7),"status":get_text(&r,8),"rejectionReason":get_text(&r,9),"certificate":json_text(r.get::<String>(10).ok()),"photos":json_text(r.get::<String>(11).ok()),"studentName":get_text(&r,12),"nim":get_text(&r,13),"study_program":get_text(&r,15),"submittedAt":get_text(&r,14)}));
+    }
+    let categories = filtered_values(&c, &format!("SELECT DISTINCT a.category{base}WHERE {where_sql} ORDER BY a.category"), &values[..filter_values_len]).await.map_err(|e| achievement_db_error("categories query", e))?;
+    let years = filtered_values(&c, &format!("SELECT DISTINCT substr(a.activity_date,1,4){base}WHERE {where_sql} ORDER BY 1 DESC"), &values[..filter_values_len]).await.map_err(|e| achievement_db_error("years query", e))?;
+    let statuses = filtered_values(&c, &format!("SELECT a.status{base}WHERE {where_sql}"), &values[..filter_values_len]).await.map_err(|e| achievement_db_error("statuses query", e))?;
+    let summary = json!({"total":total,"Verified":statuses.iter().filter(|v| v.as_str() == "Verified").count(),"Pending":statuses.iter().filter(|v| v.as_str() == "Pending").count(),"Rejected":statuses.iter().filter(|v| v.as_str() == "Rejected").count(),"categories":categories.len()});
+    Ok(Json(json!({"items":items,"total":total,"page":page,"pages":pages,"pageSize":size,"summary":summary,"categories":categories,"years":years,"programs":vec!["Agribisnis","Matematika","Fisika","Kimia","Biologi","Sistem Informasi","Teknik Informatika","Teknik Pertambangan","Magister Agribisnis","Magister Teknologi Informasi"]})))
 }
 async fn admin_achievement_detail(
     State(s): State<AppState>,
@@ -874,6 +893,49 @@ async fn admin_favorite_delete(
         return Err(not_found());
     }
     Ok(Json(json!({"message":"Favorit dihapus."})))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    async fn fixture() -> libsql::Connection {
+        let database = Builder::new_local(":memory:").build().await.unwrap();
+        let connection = database.connect().unwrap();
+        connection.execute_batch(include_str!("../migrations/001_initial.sql")).await.unwrap();
+        connection.execute_batch(include_str!("../migrations/002_indexes_and_triggers.sql")).await.unwrap();
+        connection.execute_batch(include_str!("../migrations/003_update_categories.sql")).await.unwrap();
+        connection.execute("INSERT INTO users(id,name,nim,email,password_hash,role) VALUES(1,'Admin',NULL,'admin@example.test','x','admin'),(2,'Ani','1001','ani@example.test','x','mahasiswa'),(3,'Budi','1002','budi@example.test','x','mahasiswa')", ()).await.unwrap();
+        connection.execute("INSERT INTO student_profiles(user_id,study_program) VALUES(2,'Teknik Informatika'),(3,'Matematika')", ()).await.unwrap();
+        connection.execute("INSERT INTO student_achievements(user_id,name,category,level,organizer,activity_date,award,status) VALUES(2,'Juara Web','Kompetisi','Nasional','Kampus','2024-05-01','Emas','Verified'),(3,'Riset Aljabar','Penelitian','Regional','Kampus','2023-04-01','Finalis','Pending'),(2,'Seminar Rust','Pelatihan','Universitas','Kampus','2022-03-01','Peserta','Rejected')", ()).await.unwrap();
+        connection
+    }
+
+    #[tokio::test]
+    async fn achievement_query_filters_sorts_and_paginates_against_migration_schema() {
+        let connection = fixture().await;
+        let mut filters = HashMap::new();
+        filters.insert("search".into(), "Juara".into());
+        filters.insert("category".into(), "Kompetisi".into());
+        filters.insert("year".into(), "2024".into());
+        filters.insert("studyProgram".into(), "Teknik Informatika".into());
+        let (where_sql, values) = achievement_filter(&filters);
+        let base = " FROM student_achievements a JOIN users u ON u.id=a.user_id LEFT JOIN student_profiles p ON p.user_id=a.user_id ";
+        let mut count = connection.query(&format!("SELECT COUNT(*){base}WHERE {where_sql}"), values.clone()).await.unwrap();
+        assert_eq!(get_i64(&count.next().await.unwrap().unwrap(), 0), 1);
+        let mut page_values = values;
+        page_values.extend([DbValue::Integer(1), DbValue::Integer(0)]);
+        let mut rows = connection.query(&format!("SELECT a.id,a.activity_date{base}WHERE {where_sql} ORDER BY a.activity_date DESC,a.id DESC LIMIT ? OFFSET ?"), page_values).await.unwrap();
+        assert_eq!(get_text(&rows.next().await.unwrap().unwrap(), 1), "2024-05-01");
+
+        filters.clear();
+        filters.insert("sort".into(), "oldest".into());
+        let (where_sql, values) = achievement_filter(&filters);
+        let mut page_values = values;
+        page_values.extend([DbValue::Integer(2), DbValue::Integer(1)]);
+        let mut rows = connection.query(&format!("SELECT a.activity_date{base}WHERE {where_sql} ORDER BY a.activity_date ASC,a.id ASC LIMIT ? OFFSET ?"), page_values).await.unwrap();
+        assert_eq!(get_text(&rows.next().await.unwrap().unwrap(), 0), "2023-04-01");
+    }
 }
 
 pub fn routes() -> Router<AppState> {

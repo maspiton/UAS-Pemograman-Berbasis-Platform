@@ -17,6 +17,12 @@ const englishLabels = {
 export const achievementLabel = (value, language) =>
   (language === "en" ? englishLabels[value] : value) || value || "—";
 
+export function decadeYears(year, currentYear = new Date().getFullYear()) {
+  const numericYear = Number(year) || currentYear;
+  const start = Math.max(1900, Math.floor(numericYear / 10) * 10);
+  return Array.from({ length: 10 }, (_, index) => String(start + index));
+}
+
 export function achievementRange(page, pageSize, total) {
   if (!total) return { start: 0, end: 0 };
   return {
