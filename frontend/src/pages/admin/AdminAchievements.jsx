@@ -3,9 +3,9 @@ import {
   ArrowDownUp,
   Award,
   CalendarDays,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
-  ChevronDown,
   Download,
   Eye,
   FileText,
@@ -24,8 +24,8 @@ import {
   achievementLabel,
   achievementRange,
   attachmentBlob,
-  decadeYears,
 } from "../../utils/adminAchievements.js";
+import YearPicker from "../../components/common/YearPicker.jsx";
 import "./admin-achievements.css";
 
 const PAGE_SIZE = 8;
@@ -412,9 +412,7 @@ export default function AdminAchievements() {
   const [category, setCategory] = useState("");
   const [studyProgram, setStudyProgram] = useState("");
   const [year, setYear] = useState("");
-  const [yearPickerOpen, setYearPickerOpen] = useState(false);
-  const [yearDecade, setYearDecade] = useState(() => Math.floor(new Date().getFullYear() / 10) * 10);
-  const yearPickerRef = useRef(null);
+
   const [sort, setSort] = useState("newest");
   const [page, setPage] = useState(1);
   const [data, setData] = useState(EMPTY_DATA);
@@ -431,19 +429,6 @@ export default function AdminAchievements() {
     },
     [],
   );
-  useEffect(() => {
-    if (!yearPickerOpen) return undefined;
-    const close = (event) => {
-      if (!yearPickerRef.current?.contains(event.target)) setYearPickerOpen(false);
-    };
-    const escape = (event) => event.key === "Escape" && setYearPickerOpen(false);
-    document.addEventListener("mousedown", close);
-    document.addEventListener("keydown", escape);
-    return () => {
-      document.removeEventListener("mousedown", close);
-      document.removeEventListener("keydown", escape);
-    };
-  }, [yearPickerOpen]);
   const filters = useMemo(
     () => ({ search: query, category, studyProgram, year, sort, page, pageSize: PAGE_SIZE }),
     [query, category, studyProgram, year, sort, page],
@@ -616,17 +601,7 @@ export default function AdminAchievements() {
             </select>
             <ChevronDown size={16} aria-hidden="true" />
           </label>
-          <div className="year-picker" ref={yearPickerRef}>
-            <button type="button" className="achievement-select year-picker-trigger" aria-expanded={yearPickerOpen} onClick={() => { setYearPickerOpen((open) => !open); setYearDecade(Math.floor(Number(year || new Date().getFullYear()) / 10) * 10); }}>
-              <CalendarDays size={16} aria-hidden="true" />
-              <span>{year || text.allYears}</span><ChevronDown size={16} aria-hidden="true" />
-            </button>
-            {yearPickerOpen && <div className="year-picker-popover" role="dialog" aria-label={text.year}>
-              <div className="year-picker-heading"><button type="button" aria-label={text.previousDecade} disabled={yearDecade <= 1900} onClick={() => setYearDecade((value) => Math.max(1900, value - 10))}>‹</button><strong>{yearDecade}–{yearDecade + 9}</strong><button type="button" aria-label={text.nextDecade} onClick={() => setYearDecade((value) => value + 10)}>›</button></div>
-              <div className="year-picker-grid">{decadeYears(yearDecade, new Date().getFullYear()).map((item) => <button type="button" key={item} className={`${item === year ? "is-selected" : ""} ${item === String(new Date().getFullYear()) ? "is-current" : ""}`} aria-label={item} onClick={() => { change(setYear)(item); setYearPickerOpen(false); }}>{item}</button>)}</div>
-              <button type="button" className="year-picker-reset" onClick={() => { change(setYear)(""); setYearPickerOpen(false); }}>{text.allYears}</button>
-            </div>}
-          </div>
+          <YearPicker value={year} onChange={value => { setYear(value); setPage(1); }} allLabel={text.allYears} ariaLabel={text.year} />
           <label className="achievement-select">
             <span className="sr-only">
               {language === "en" ? "Sort achievements" : "Urutkan prestasi"}

@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Clock3, Filter, History, Languages, Search, ShieldCheck, UserRound, X } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext.jsx';
 import { adminActivityService } from '../../services/adminActivityService.js';
-import { activityActionKeys, activityCopy } from '../../utils/adminActivityLanguage.js';
+import { activityActionKeys, activityActionLabel, activityCopy, activityRelatedLabel } from '../../utils/adminActivityLanguage.js';
+import { formatActivityTime } from '../../utils/adminActivityDate.js';
 import ActivityDetail from '../../components/admin-activity/ActivityDetail.jsx';
 import ActivityDeleteDialog from '../../components/admin-activity/ActivityDeleteDialog.jsx';
 import './admin-activity.css';
@@ -83,15 +84,15 @@ export default function AdminActivity() {
       {loading ? <p className="activity-state" role="status">{copy.loading}</p> : failed ? <div className="activity-alert" role="alert"><span>{copy.error}</span><button className="activity-button" type="button" onClick={() => setFilters(value => ({ ...value }))}>{copy.retry}</button></div> : data.items.length ? (
         <div className="activity-table-scroll">
           <table>
-            <thead><tr>{[copy.userCol, copy.action, copy.detail, copy.related, `${copy.time} (UTC)`].map(label => <th key={label} scope="col">{label}</th>)}<th scope="col"><span className="sr-only">{copy.view}</span></th></tr></thead>
+            <thead><tr>{[copy.userCol, copy.action, copy.detail, copy.related, `${copy.time} (WIB)`].map(label => <th key={label} scope="col">{label}</th>)}<th scope="col">{copy.actionsCol}</th></tr></thead>
             <tbody>{data.items.map(item => {
               const Icon = actionIcon[item.action] || History;
               return <tr key={item.id}>
                 <td data-label={copy.userCol}><strong>{item.userName || '—'}</strong><span>{copy.roles[item.userRole] || item.userRole || '—'}</span></td>
-                <td data-label={copy.action}><span className={`activity-tag ${item.action}`}><Icon size={14} aria-hidden="true" />{copy.actions[item.action]}</span></td>
-                <td data-label={copy.detail}>{copy.actions[item.action]}{item.entityName ? `: ${item.entityName}` : ''}</td>
-                <td data-label={copy.related}>{item.entityName || '—'}</td>
-                <td data-label={`${copy.time} (UTC)`}><time dateTime={item.occurredAt}>{new Date(item.occurredAt).toLocaleString(language === 'id' ? 'id-ID' : 'en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' })}</time></td>
+                <td data-label={copy.action}><span className={`activity-tag ${item.action}`}><Icon size={14} aria-hidden="true" />{activityActionLabel(copy, item.action, item.entityName, item)}</span></td>
+                <td data-label={copy.detail}>{activityActionLabel(copy, item.action, item.entityName, item)}{item.action !== 'login' && item.entityName ? `: ${item.entityName}` : ''}</td>
+                <td data-label={copy.related}>{activityRelatedLabel(copy, item)}</td>
+                <td data-label={`${copy.time} (WIB)`}><time dateTime={item.occurredAt}>{formatActivityTime(item.occurredAt, language)}</time></td>
                 <td><div className="activity-row-actions"><button className="activity-detail-button" type="button" disabled={detailLoading} onClick={() => openDetail(item)}>{copy.view}</button><button className="activity-detail-button activity-delete-button" type="button" disabled={deleting} onClick={() => { setDeleteError(false); setDeleteTarget(item); }}>{copy.remove}</button></div></td>
               </tr>;
             })}</tbody>

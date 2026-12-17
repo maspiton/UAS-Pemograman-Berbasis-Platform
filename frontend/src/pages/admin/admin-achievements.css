@@ -189,7 +189,7 @@
 .admin-achievement-search:focus-visible,
 .achievement-select:focus-visible {
   border-color: var(--color-primary);
-  outline: 2px solid var(--color-primary);
+  outline: 2px solid var(--color-accent);
   outline-offset: 1px;
 }
 .admin-achievement-search input,
@@ -255,6 +255,12 @@
   width: 100%;
   justify-content: flex-start;
   cursor: pointer;
+}
+.year-picker-trigger:focus-visible,
+.year-picker-trigger[aria-expanded="true"] {
+  border-color: var(--color-primary);
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
 }
 .year-picker-popover {
   box-sizing: border-box;

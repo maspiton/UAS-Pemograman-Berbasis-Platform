@@ -14,6 +14,7 @@ use libsql::{params, Value as DbValue};
 use libsql::Builder;
 use serde_json::{json, Value};
 use std::collections::HashMap;
+use chrono::{Duration, NaiveDate};
 type ApiResult = Result<Json<Value>, (StatusCode, Json<Value>)>;
 fn db_error() -> (StatusCode, Json<Value>) {
     http_error(
@@ -55,6 +56,38 @@ fn activity_date_filter(f: &HashMap<String, String>, names: &[&str]) -> Option<S
     names
         .iter()
         .find_map(|name| f.get(*name).and_then(|v| normalized_activity_date(Some(v))))
+}
+
+fn activity_time_filter(
+    f: &HashMap<String, String>,
+) -> Result<(String, Vec<DbValue>, Option<String>, Option<String>), (StatusCode, Json<Value>)> {
+    let start = activity_date_filter(f, &["startDate", "dateFrom", "from", "start"]);
+    let end = activity_date_filter(f, &["endDate", "dateTo", "to", "end"]);
+    let parse = |value: Option<String>, name: &str| -> Result<Option<NaiveDate>, (StatusCode, Json<Value>)> {
+        value.map(|date| NaiveDate::parse_from_str(&date, "%Y-%m-%d").map_err(|_| bad(&format!("{name} harus berformat YYYY-MM-DD.")))).transpose()
+    };
+    let start = parse(start, "startDate")?;
+    let end = parse(end, "endDate")?;
+    if let (Some(start), Some(end)) = (start, end) {
+        if start > end {
+            return Err(bad("endDate harus sama atau setelah startDate."));
+        }
+    }
+    let mut clauses = Vec::new();
+    let mut values = Vec::new();
+    if let Some(date) = start {
+        // Input dates are WIB midnight; convert to the equivalent UTC instant.
+        let utc_start = (date - Duration::days(1)).format("%Y-%m-%d 17:00:00").to_string();
+        clauses.push("datetime(replace(substr(al.occurred_at,1,19),'T',' ')) >= datetime(?)".to_string());
+        values.push(DbValue::Text(utc_start));
+    }
+    if let Some(date) = end {
+        // Exclusive upper bound keeps 23:59:59.999 WIB inside the selected day.
+        let utc_end = date.format("%Y-%m-%d 17:00:00").to_string();
+        clauses.push("datetime(replace(substr(al.occurred_at,1,19),'T',' ')) < datetime(?)".to_string());
+        values.push(DbValue::Text(utc_end));
+    }
+    Ok((if clauses.is_empty() { String::new() } else { format!(" AND {}", clauses.join(" AND ")) }, values, start.map(|x| x.to_string()), end.map(|x| x.to_string())))
 }
 fn not_found() -> (StatusCode, Json<Value>) {
     http_error(StatusCode::NOT_FOUND, "Data tidak ditemukan.")
@@ -455,13 +488,13 @@ async fn activity(
     ).await.map_err(|_| db_error())?;
     let counts = counts.next().await.map_err(|_| db_error())?;
     let summary = json!({"total":counts.as_ref().map(|r|get_i64(r,0)).unwrap_or(0),"login":counts.as_ref().map(|r|get_i64(r,1)).unwrap_or(0),"create":counts.as_ref().map(|r|get_i64(r,2)).unwrap_or(0),"changes":counts.as_ref().map(|r|get_i64(r,3)).unwrap_or(0),"decisions":counts.as_ref().map(|r|get_i64(r,4)).unwrap_or(0)});
-    let mut q=c.query("SELECT al.id,al.user_name,al.user_role,al.user_identifier,al.action,al.entity_id,al.entity_name,al.before_data,al.after_data,al.occurred_at,coalesce(u.name,al.user_name,''),coalesce(u.nim,al.user_identifier,''),coalesce(u.role,al.user_role,'') FROM activity_logs al LEFT JOIN users u ON u.id=al.user_id WHERE al.hidden_at IS NULL ORDER BY al.occurred_at DESC",()).await.map_err(|_|db_error())?;
+    let (date_sql, date_values, _, _) = activity_time_filter(&f)?;
+    let activity_sql = format!("SELECT al.id,al.user_name,al.user_role,al.user_identifier,al.action,al.entity_id,al.entity_name,al.before_data,al.after_data,al.occurred_at,coalesce(u.name,al.user_name,''),coalesce(u.nim,al.user_identifier,''),coalesce(u.role,al.user_role,'') FROM activity_logs al LEFT JOIN users u ON u.id=al.user_id WHERE al.hidden_at IS NULL{date_sql} ORDER BY al.occurred_at DESC");
+    let mut q=c.query(&activity_sql, date_values).await.map_err(|_|db_error())?;
     let search = f
         .get("search")
         .map(|v| v.trim().to_lowercase())
         .unwrap_or_default();
-    let start_date = activity_date_filter(&f, &["startDate", "dateFrom", "from", "start"]);
-    let end_date = activity_date_filter(&f, &["endDate", "dateTo", "to", "end"]);
     let mut all = vec![];
     while let Some(r) = q.next().await.map_err(|_| db_error())? {
         let action = get_text(&r, 4);
@@ -486,12 +519,6 @@ async fn activity(
         }
         if f.get("action")
             .is_some_and(|x| !x.is_empty() && x != &action)
-            || start_date
-                .as_ref()
-                .is_some_and(|date| occurred_at.get(..10).unwrap_or("") < date.as_str())
-            || end_date
-                .as_ref()
-                .is_some_and(|date| occurred_at.get(..10).unwrap_or("") > date.as_str())
         {
             continue;
         }
@@ -909,6 +936,22 @@ mod tests {
         connection.execute("INSERT INTO student_profiles(user_id,study_program) VALUES(2,'Teknik Informatika'),(3,'Matematika')", ()).await.unwrap();
         connection.execute("INSERT INTO student_achievements(user_id,name,category,level,organizer,activity_date,award,status) VALUES(2,'Juara Web','Kompetisi','Nasional','Kampus','2024-05-01','Emas','Verified'),(3,'Riset Aljabar','Penelitian','Regional','Kampus','2023-04-01','Finalis','Pending'),(2,'Seminar Rust','Pelatihan','Universitas','Kampus','2022-03-01','Peserta','Rejected')", ()).await.unwrap();
         connection
+    }
+
+    #[tokio::test]
+    async fn activity_wib_date_bounds_filter_utc_storage_against_migration_schema() {
+        let connection = fixture().await;
+        connection.execute("INSERT INTO activity_logs(id,user_id,user_name,user_role,user_identifier,action,entity_name,occurred_at) VALUES(101,1,'Admin','admin','admin@example.test','login','Login','2026-12-17 20:39:00'),(102,1,'Admin','admin','admin@example.test','login','Login','2026-12-18 16:59:59'),(103,1,'Admin','admin','admin@example.test','login','Login','2026-12-18T17:00:00Z')", ()).await.unwrap();
+        async fn ids(connection: &libsql::Connection, start: &str, end: &str) -> Vec<i64> {
+            let filters = HashMap::from([(String::from("startDate"), start.into()), (String::from("endDate"), end.into())]);
+            let (date_sql, values, _, _) = activity_time_filter(&filters).unwrap();
+            let mut rows = connection.query(&format!("SELECT id FROM activity_logs al WHERE 1=1{date_sql} ORDER BY id"), values).await.unwrap();
+            let mut result = Vec::new();
+            while let Some(row) = rows.next().await.unwrap() { result.push(get_i64(&row, 0)); }
+            result
+        }
+        assert_eq!(ids(&connection, "2026-12-18", "2026-12-18").await, vec![101, 102]);
+        assert_eq!(ids(&connection, "2026-12-17", "2026-12-17").await, Vec::<i64>::new());
     }
 
     #[tokio::test]

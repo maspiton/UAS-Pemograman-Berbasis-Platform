@@ -5,6 +5,7 @@ import { adminReportService } from '../../services/adminReportService.js';
 import { reportCopy, reportCategory } from '../../utils/adminReportLanguage.js';
 import { exportReport, fillPrintWindow, filterDescription } from '../../utils/adminReportExport.js';
 import { CategoryChart, ProgramChart, YearChart } from '../../components/admin-reports/ReportCharts.jsx';
+import YearPicker from '../../components/common/YearPicker.jsx';
 import ReportTable from '../../components/admin-reports/ReportTable.jsx';
 import ReportSummary from '../../components/admin-reports/ReportSummary.jsx';
 import ReportRanking from '../../components/admin-reports/ReportRanking.jsx';
@@ -73,7 +74,8 @@ export default function AdminReports() {
     <ReportSummary data={data} text={text} language={language} unavailable={loading || failed} />
     <p className="report-summary-note">{text.summaryNote}</p>
     <Panel title={text.filters} icon={Filter} className="report-filter-panel"><form onSubmit={apply} className="report-filter-form">
-      {[['program', text.program, data.options.programs], ['category', text.category, data.options.categories], ['year', text.year, data.options.years]].map(([name, label, options]) => <label key={name}><span>{label}</span><select name={name} value={draft[name]} onChange={update}><option value="">{text.all}</option>{options.map(value => <option key={value} value={value}>{name === 'category' ? reportCategory(value, language) : value}</option>)}</select></label>)}
+      {[['program', text.program, data.options.programs], ['category', text.category, data.options.categories]].map(([name, label, options]) => <label key={name}><span>{label}</span><select name={name} value={draft[name]} onChange={update}><option value="">{text.all}</option>{options.map(value => <option key={value} value={value}>{name === 'category' ? reportCategory(value, language) : value}</option>)}</select></label>)}
+      <label><span>{text.year}</span><YearPicker value={draft.year} onChange={value => setDraft(current => ({ ...current, year: value }))} allLabel={text.all} ariaLabel={text.year} /></label>
       <label><span>{text.startDate}</span><input type="date" name="startDate" value={draft.startDate} onChange={update} min="1900-01-01" /></label>
       <label><span>{text.endDate}</span><input ref={endDateRef} type="date" name="endDate" value={draft.endDate} onChange={update} min="1900-01-01" aria-invalid={dateError} aria-describedby={dateError ? 'report-date-error' : undefined} />{dateError && <span id="report-date-error" role="alert" className="report-field-error">{text.invalidDate}</span>}</label>
       <div className="report-filter-actions"><button className="report-button primary" type="submit" disabled={busy}><Filter size={16} />{text.apply}</button><button className="report-button" type="button" onClick={reset} disabled={busy}><RotateCcw size={16} />{text.reset}</button></div>

@@ -49,7 +49,8 @@
   border-color: var(--color-primary);
   color: var(--color-on-primary);
 }
-.activity-row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.activity-row-actions { display: flex; flex-wrap: nowrap; gap: 8px; }
+.activity-row-actions .activity-detail-button { flex: 1 1 auto; min-width: 0; }
 .activity-button.activity-delete-button, .activity-detail-button.activity-delete-button {
   color: #fff;
   border-color: #dc2626;
@@ -89,6 +90,7 @@
 }
 .activity-tag.reject { border-color: var(--color-primary); border-width: 2px; }
 .activity-detail-button { min-height: 44px; white-space: nowrap; padding: 8px 12px; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 10px; color: var(--color-primary); font: inherit; }
+.activity-records td:last-child { min-width: 220px; }
 .activity-pagination { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 24px; color: var(--color-ink-muted); font-size: 12px; }
 .activity-pagination > div { display: flex; gap: 12px; align-items: center; }
 .activity-pagination button, .activity-icon-button { display: grid; place-items: center; width: 44px; min-width: 44px; height: 44px; border: 1px solid var(--color-line); border-radius: 10px; background: var(--color-surface); color: var(--color-primary); }
@@ -143,7 +145,8 @@
   .activity-records tr { border-top: 1px solid var(--color-line); padding: 16px 0; }
   .activity-records td, .activity-records td:first-child, .activity-records td:nth-child(3), .activity-records td:nth-child(4), .activity-records td:nth-child(5) { min-width: 0; max-width: none; padding: 8px 0; border: 0; overflow-wrap: anywhere; }
   .activity-records td[data-label]::before { content: attr(data-label); display: block; color: var(--color-ink-muted); font-size: 12px; margin-bottom: 4px; }
-  .activity-detail-button { width: 100%; }
+  .activity-row-actions { flex-direction: column; }
+  .activity-row-actions .activity-detail-button { width: 100%; }
   .activity-alert { flex-wrap: wrap; }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -1,13 +1,40 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { activityCopy, activityActionKeys } from '../src/utils/adminActivityLanguage.js';
+import { activityCopy, activityActionKeys, activityActionLabel } from '../src/utils/adminActivityLanguage.js';
+import { formatActivityTime } from '../src/utils/adminActivityDate.js';
 import { adminActivityService } from '../src/services/adminActivityService.js';
 
 test('activity copy covers six actions in both languages', () => {
   assert.deepEqual(Object.keys(activityCopy.id).sort(), Object.keys(activityCopy.en).sort());
   assert.equal(activityActionKeys.length, 6);
   for (const language of ['id', 'en']) for (const action of activityActionKeys) assert.ok(activityCopy[language].actions[action]);
+});
+
+test('activity timestamps convert UTC to WIB and reject invalid values', () => {
+  assert.match(formatActivityTime('2026-12-17 20:39:00', 'id'), /18 Des 2026.*03\.39/);
+  assert.match(formatActivityTime('2026-12-05T11:39:00Z', 'id'), /5 Des 2026.*18\.39/);
+  assert.match(formatActivityTime('2026-12-05T11:39:00+07:00', 'id'), /5 Des 2026.*11\.39/);
+  assert.equal(formatActivityTime('', 'id'), '—');
+  assert.equal(formatActivityTime('not-a-date', 'id'), '—');
+});
+
+test('login labels are contextual and entity types classify legacy creates', () => {
+  assert.equal(activityActionLabel(activityCopy.id, 'login', '', { userRole: 'admin' }), 'Login ke portal admin');
+  assert.equal(activityActionLabel(activityCopy.en, 'login', '', { userRole: 'student' }), 'Signed in to student portal');
+  assert.doesNotMatch(activityActionLabel(activityCopy.id, 'login', '', { userRole: 'admin' }), /Login: Login/);
+  assert.equal(activityActionLabel(activityCopy.id, 'create', 'Hackathon Nasional', { entityType: 'achievement' }), 'Tambah prestasi');
+});
+
+test('create labels use the activity entity context in both languages', () => {
+  assert.equal(activityActionLabel(activityCopy.id, 'create', 'Prestasi'), 'Tambah prestasi');
+  assert.equal(activityActionLabel(activityCopy.id, 'create', 'Akun mahasiswa'), 'Registrasi akun');
+  assert.equal(activityActionLabel(activityCopy.id, 'create', 'Organisasi'), 'Tambah organisasi');
+  assert.equal(activityActionLabel(activityCopy.id, 'create', 'Pelatihan/Seminar'), 'Tambah kegiatan');
+  assert.equal(activityActionLabel(activityCopy.en, 'create', 'Achievement'), 'Add achievement');
+  assert.equal(activityActionLabel(activityCopy.en, 'create', 'Student account'), 'Register account');
+  assert.equal(activityActionLabel(activityCopy.en, 'create', 'Organization'), 'Add organization');
+  assert.equal(activityActionLabel(activityCopy.en, 'create', 'Seminar'), 'Add activity');
 });
 
 test('activity filters omit the user dropdown but retain text search, action and dates', () => {

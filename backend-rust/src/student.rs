@@ -39,6 +39,13 @@ fn attachment(row: &libsql::Row, i: i32) -> Value {
 fn page_info(total: usize, page: usize, size: usize) -> Value {
     json!({"total":total,"page":page,"pages":total.div_ceil(size),"pageSize":size})
 }
+
+async fn record_activity(c: &libsql::Connection, user_id: i64, action: &str, entity_id: Option<i64>, entity_name: &str, before: Option<Value>, after: Option<Value>) {
+    let mut q = match c.query("SELECT name,role,coalesce(nim,email,'') FROM users WHERE id=?", [user_id]).await { Ok(q) => q, Err(e) => { eprintln!("[activity-log] lookup failed: {e}"); return; } };
+    let row = match q.next().await { Ok(Some(row)) => row, Ok(None) => return, Err(e) => { eprintln!("[activity-log] lookup failed: {e}"); return; } };
+    let result = c.execute("INSERT INTO activity_logs(user_id,user_name,user_role,user_identifier,action,entity_id,entity_name,before_data,after_data) VALUES(?,?,?,?,?,?,?,?,?)", libsql::params![user_id, get_text(&row, 0), get_text(&row, 1), get_text(&row, 2), action, entity_id, entity_name, before.map(|v| v.to_string()), after.map(|v| v.to_string())]).await;
+    if let Err(error) = result { eprintln!("[activity-log] failed to record {action}: {error}"); }
+}
 async fn profile(
     State(s): State<AppState>,
     u: StudentUser,
@@ -70,11 +77,12 @@ async fn profile_update(
     let c = s.connect().map_err(|_| err())?;
     c.execute(
         "UPDATE users SET name=?,nim=?,email=?,updated_at=datetime('now') WHERE id=?",
-        params![name, nim, email, u.0.id],
+        params![name.clone(), nim.clone(), email.clone(), u.0.id],
     )
     .await
     .map_err(|_| bad("Email atau NIM sudah digunakan."))?;
-    c.execute("INSERT INTO student_profiles(user_id,study_program,faculty,phone,address,bio,photo) VALUES(?,?,?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET study_program=excluded.study_program,faculty=excluded.faculty,phone=excluded.phone,address=excluded.address,bio=excluded.bio,photo=excluded.photo",params![u.0.id,study_program,faculty,val(&b,"phone"),val(&b,"address"),val(&b,"bio"),val(&b,"photo")]).await.map_err(|_|err())?;
+    c.execute("INSERT INTO student_profiles(user_id,study_program,faculty,phone,address,bio,photo) VALUES(?,?,?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET study_program=excluded.study_program,faculty=excluded.faculty,phone=excluded.phone,address=excluded.address,bio=excluded.bio,photo=excluded.photo",params![u.0.id,study_program.clone(),faculty,val(&b,"phone"),val(&b,"address"),val(&b,"bio"),val(&b,"photo")]).await.map_err(|_|err())?;
+    record_activity(&c, u.0.id, "update", Some(u.0.id), "Profil mahasiswa", None, Some(json!({"name": name, "nim": nim, "email": email, "studyProgram": study_program}))).await;
     profile(State(s), u).await
 }
 async fn dashboard(
@@ -257,7 +265,7 @@ async fn achievement_save(
         b.get("photos").unwrap_or(&json!([])).to_string(),
     );
     if let Some(i) = id {
-        c.execute("UPDATE student_achievements SET name=?,category=?,level=?,organizer=?,activity_date=?,award=?,description=?,certificate=?,photos=?,status='Pending',rejection_reason='',updated_at=datetime('now') WHERE user_id=? AND id=?",params![data.0,data.1,data.2,data.3,data.4,data.5,data.6,data.7,data.8,u.0.id,i]).await.map_err(|_|bad("Data prestasi tidak valid."))?;
+        c.execute("UPDATE student_achievements SET name=?,category=?,level=?,organizer=?,activity_date=?,award=?,description=?,certificate=?,photos=?,status='Pending',rejection_reason='',updated_at=datetime('now') WHERE user_id=? AND id=?",params![data.0.clone(),data.1.clone(),data.2.clone(),data.3.clone(),data.4.clone(),data.5.clone(),data.6.clone(),data.7.clone(),data.8.clone(),u.0.id,i]).await.map_err(|_|bad("Data prestasi tidak valid."))?;
         let changed = c
             .query("SELECT changes()", ())
             .await
@@ -270,10 +278,13 @@ async fn achievement_save(
         if changed == 0 {
             return Err(notfound("Prestasi tidak ditemukan."));
         }
+        record_activity(&c, u.0.id, "update", Some(i), "Prestasi", None, Some(json!({"name": data.0, "category": data.1, "activityDate": data.4}))).await;
         achievement_detail(State(s), u, Path(i)).await
     } else {
-        c.execute("INSERT INTO student_achievements(name,category,level,organizer,activity_date,award,description,certificate,photos,user_id) VALUES(?,?,?,?,?,?,?,?,?,?)",params![data.0,data.1,data.2,data.3,data.4,data.5,data.6,data.7,data.8,u.0.id]).await.map_err(|_|bad("Data prestasi tidak valid."))?;
-        achievement_detail(State(s), u, Path(c.last_insert_rowid())).await
+        c.execute("INSERT INTO student_achievements(name,category,level,organizer,activity_date,award,description,certificate,photos,user_id) VALUES(?,?,?,?,?,?,?,?,?,?)",params![data.0.clone(),data.1.clone(),data.2.clone(),data.3.clone(),data.4.clone(),data.5.clone(),data.6.clone(),data.7.clone(),data.8.clone(),u.0.id]).await.map_err(|_|bad("Data prestasi tidak valid."))?;
+        let target = c.last_insert_rowid();
+        record_activity(&c, u.0.id, "create", Some(target), "Prestasi", None, Some(json!({"name": data.0, "category": data.1, "activityDate": data.4}))).await;
+        achievement_detail(State(s), u, Path(target)).await
     }
 }
 async fn achievement_create(
@@ -298,6 +309,8 @@ async fn achievement_delete(
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
     let c = s.connect().map_err(|_| err())?;
     c.execute("DELETE FROM student_notifications WHERE user_id=? AND achievement_name=(SELECT name FROM student_achievements WHERE id=? AND user_id=?)",params![u.0.id,id,u.0.id]).await.map_err(|_|err())?;
+    let mut name_query = c.query("SELECT name FROM student_achievements WHERE id=? AND user_id=?", params![id, u.0.id]).await.map_err(|_| err())?;
+    let name = name_query.next().await.map_err(|_| err())?.map(|r| get_text(&r, 0)).unwrap_or_else(|| "Prestasi".into());
     let n = c
         .execute(
             "DELETE FROM student_achievements WHERE id=? AND user_id=?",
@@ -308,6 +321,7 @@ async fn achievement_delete(
     if n == 0 {
         return Err(notfound("Prestasi tidak ditemukan."));
     }
+    record_activity(&c, u.0.id, "delete", Some(id), "Prestasi", Some(json!({"name": name})), None).await;
     Ok(Json(json!({"message":"Prestasi berhasil dihapus."})))
 }
 async fn orgs(
@@ -447,15 +461,16 @@ async fn organization_save(
         .map(Value::to_string);
     let id = id.map(|x| x.0);
     let target = if let Some(i) = id {
-        let changed = c.execute("UPDATE student_organizations SET organization_name=?,position=?,start_date=?,end_date=?,description=?,documentation=?,updated_at=datetime('now') WHERE user_id=? AND id=?",params![name,position,start,end,description,doc,u.0.id,i]).await.map_err(|_|bad("Data organisasi tidak valid."))?;
+        let changed = c.execute("UPDATE student_organizations SET organization_name=?,position=?,start_date=?,end_date=?,description=?,documentation=?,updated_at=datetime('now') WHERE user_id=? AND id=?",params![name.clone(),position.clone(),start,end,description,doc,u.0.id,i]).await.map_err(|_|bad("Data organisasi tidak valid."))?;
         if changed == 0 {
             return Err(notfound("Pengalaman organisasi tidak ditemukan."));
         }
         i
     } else {
-        c.execute("INSERT INTO student_organizations(organization_name,position,start_date,end_date,description,documentation,user_id) VALUES(?,?,?,?,?,?,?)",params![name,position,start,end,description,doc,u.0.id]).await.map_err(|_|bad("Data organisasi tidak valid."))?;
+        c.execute("INSERT INTO student_organizations(organization_name,position,start_date,end_date,description,documentation,user_id) VALUES(?,?,?,?,?,?,?)",params![name.clone(),position.clone(),start,end,description,doc,u.0.id]).await.map_err(|_|bad("Data organisasi tidak valid."))?;
         c.last_insert_rowid()
     };
+    record_activity(&c, u.0.id, if id.is_some() { "update" } else { "create" }, Some(target), "Organisasi", None, Some(json!({"organizationName": name, "position": position}))).await;
     organization_detail(State(s), u, Path(target)).await
 }
 async fn organization_create(
@@ -479,19 +494,10 @@ async fn organization_delete(
     Path(id): Path<i64>,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
     let c = s.connect().map_err(|_| err())?;
-    if c.execute(
-        "DELETE FROM student_organizations WHERE user_id=? AND id=?",
-        params![u.0.id, id],
-    )
-    .await
-    .map_err(|_| err())?
-        == 0
-    {
-        return Err(notfound("Pengalaman organisasi tidak ditemukan."));
-    }
-    Ok(Json(
-        json!({"message":"Pengalaman organisasi berhasil dihapus."}),
-    ))
+    let n = c.execute("DELETE FROM student_organizations WHERE user_id=? AND id=?", params![u.0.id, id]).await.map_err(|_| err())?;
+    if n == 0 { return Err(notfound("Pengalaman organisasi tidak ditemukan.")); }
+    record_activity(&c, u.0.id, "delete", Some(id), "Organisasi", None, None).await;
+    Ok(Json(json!({"message":"Pengalaman organisasi berhasil dihapus."})))
 }
 async fn training_detail(
     State(s): State<AppState>,
@@ -534,12 +540,13 @@ async fn training_save(
         .map(Value::to_string);
     let id = id.map(|x| x.0);
     let target = if let Some(i) = id {
-        if c.execute("UPDATE student_trainings SET name=?,organizer=?,type=?,activity_date=?,description=?,certificate=?,updated_at=datetime('now') WHERE user_id=? AND id=?",params![name,organizer,typ,date,description,cert,u.0.id,i]).await.map_err(|_|bad("Data kegiatan tidak valid."))?==0{return Err(notfound("Kegiatan tidak ditemukan."));}
+        if c.execute("UPDATE student_trainings SET name=?,organizer=?,type=?,activity_date=?,description=?,certificate=?,updated_at=datetime('now') WHERE user_id=? AND id=?",params![name.clone(),organizer.clone(),typ.clone(),date,description,cert,u.0.id,i]).await.map_err(|_|bad("Data kegiatan tidak valid."))?==0{return Err(notfound("Kegiatan tidak ditemukan."));}
         i
     } else {
-        c.execute("INSERT INTO student_trainings(name,organizer,type,activity_date,description,certificate,user_id) VALUES(?,?,?,?,?,?,?)",params![name,organizer,typ,date,description,cert,u.0.id]).await.map_err(|_|bad("Data kegiatan tidak valid."))?;
+        c.execute("INSERT INTO student_trainings(name,organizer,type,activity_date,description,certificate,user_id) VALUES(?,?,?,?,?,?,?)",params![name.clone(),organizer.clone(),typ.clone(),date,description,cert,u.0.id]).await.map_err(|_|bad("Data kegiatan tidak valid."))?;
         c.last_insert_rowid()
     };
+    record_activity(&c, u.0.id, if id.is_some() { "update" } else { "create" }, Some(target), "Pelatihan/Seminar", None, Some(json!({"name": name, "type": typ, "organizer": organizer}))).await;
     training_detail(State(s), u, Path(target)).await
 }
 async fn training_create(
@@ -563,16 +570,9 @@ async fn training_delete(
     Path(id): Path<i64>,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
     let c = s.connect().map_err(|_| err())?;
-    if c.execute(
-        "DELETE FROM student_trainings WHERE user_id=? AND id=?",
-        params![u.0.id, id],
-    )
-    .await
-    .map_err(|_| err())?
-        == 0
-    {
-        return Err(notfound("Kegiatan tidak ditemukan."));
-    }
+    let n = c.execute("DELETE FROM student_trainings WHERE user_id=? AND id=?", params![u.0.id, id]).await.map_err(|_| err())?;
+    if n == 0 { return Err(notfound("Kegiatan tidak ditemukan.")); }
+    record_activity(&c, u.0.id, "delete", Some(id), "Pelatihan/Seminar", None, None).await;
     Ok(Json(json!({"message":"Kegiatan berhasil dihapus."})))
 }
 

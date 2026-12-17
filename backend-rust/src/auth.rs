@@ -112,6 +112,16 @@ struct Login {
     email: String,
     password: String,
 }
+
+async fn write_activity(c: &libsql::Connection, user_id: i64, user_name: &str, role: &str, identifier: &str, action: &str, entity_id: Option<i64>, entity_name: &str) {
+    let result = c.execute(
+        "INSERT INTO activity_logs(user_id,user_name,user_role,user_identifier,action,entity_id,entity_name) VALUES(?,?,?,?,?,?,?)",
+        params![user_id, user_name, role, identifier, action, entity_id, entity_name],
+    ).await;
+    if let Err(error) = result {
+        eprintln!("[activity-log] failed to record {action}: {error}");
+    }
+}
 async fn user(c: &libsql::Connection, id: i64) -> Result<Value, (StatusCode, Json<Value>)> {
     let mut q = c
         .query("SELECT id,name,nim,email,role FROM users WHERE id=?", [id])
@@ -145,7 +155,7 @@ async fn register(
     })?;
     c.execute(
         "INSERT INTO users(name,nim,email,password_hash) VALUES(?,?,lower(?),?)",
-        params![b.name, b.nim, b.email, h],
+        params![b.name.clone(), b.nim, b.email.clone(), h],
     )
     .await
     .map_err(|_| http_error(StatusCode::CONFLICT, "Email atau NIM sudah terdaftar."))?;
@@ -153,6 +163,7 @@ async fn register(
     c.execute("INSERT INTO student_profiles(user_id) VALUES(?)", [id])
         .await
         .map_err(|_| http_error(StatusCode::INTERNAL_SERVER_ERROR, "Profil gagal dibuat."))?;
+    write_activity(&c, id, &b.name, "mahasiswa", &b.email, "create", Some(id), "Akun mahasiswa").await;
     let token = make_token(&s, id, "mahasiswa")?;
     Ok((
         StatusCode::CREATED,
@@ -182,7 +193,7 @@ async fn login(
     })?;
     let mut q = c
         .query(
-            "SELECT id,password_hash,role FROM users WHERE email=lower(?)",
+            "SELECT id,password_hash,role,name,nim,email FROM users WHERE email=lower(?)",
             [b.email],
         )
         .await
@@ -193,6 +204,7 @@ async fn login(
     }
     let id = get_i64(&r, 0);
     let role = get_text(&r, 2);
+    write_activity(&c, id, &get_text(&r, 3), &role, &get_text(&r, 5), "login", None, "Login").await;
     let token = make_token(&s, id, &role)?;
     Ok((
         [(
