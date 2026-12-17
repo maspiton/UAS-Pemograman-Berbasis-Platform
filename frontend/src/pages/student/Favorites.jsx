@@ -226,7 +226,7 @@ export default function Favorites() {
             <button
               type="button"
               onClick={() => carousel.move(-1)}
-              disabled={items.length < 3 || loading}
+              disabled={items.length < 2 || loading}
               aria-label={t("Geser ke kiri", "Scroll left")}
             >
               <ChevronLeft size={19} />
@@ -234,7 +234,7 @@ export default function Favorites() {
             <button
               type="button"
               onClick={() => carousel.move(1)}
-              disabled={items.length < 3 || loading}
+              disabled={items.length < 2 || loading}
               aria-label={t("Geser ke kanan", "Scroll right")}
             >
               <ChevronRight size={19} />

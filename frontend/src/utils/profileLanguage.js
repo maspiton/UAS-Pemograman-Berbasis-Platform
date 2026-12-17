@@ -5,7 +5,7 @@ const english = {
   'Informasi pendukung': 'Additional information',
   'Kontak dan cerita singkat tentang diri Anda.': 'Contact details and a short introduction.',
   'Nama lengkap': 'Full name', 'Email': 'Email', 'NIM': 'Student ID',
-  'Program studi': 'Study program', 'Fakultas': 'Faculty',
+  'Program studi': 'Study program', 'Fakultas': 'Faculty', 'Pilih program studi': 'Choose a study program',
   'Nomor telepon': 'Phone number', 'Alamat': 'Address', 'Tentang saya': 'About me',
   'Belum diisi': 'Not provided', 'belum diisi': 'not provided', 'Mahasiswa': 'Student',
   'Program studi belum diisi': 'Study program not provided', 'Fakultas belum diisi': 'Faculty not provided',

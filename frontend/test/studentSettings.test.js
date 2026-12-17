@@ -25,7 +25,7 @@ test('combined preferences card has localized title and description', () => {
   assert.equal(settingsText('id', 'preferences'), 'Preferensi Akun');
   assert.equal(settingsText('en', 'preferences'), 'Account Preferences');
   for (const language of ['id', 'en']) {
-    for (const key of ['preferencesNote', 'languageHelp', 'visibilityNote', 'publicNote', 'privateNote', 'restrictedNote']) {
+    for (const key of ['preferencesNote', 'languageHelp', 'visibilityNote', 'publicNote', 'privateNote']) {
       assert.notEqual(settingsText(language, key), key);
     }
   }

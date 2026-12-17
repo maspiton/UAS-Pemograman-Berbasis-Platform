@@ -57,7 +57,7 @@ export default function Settings() {
       setLanguage(preferences.language);
       setNotice({ key: 'preferencesSaved' });
     } catch (error) {
-      if (mounted.current) setNotice({ key: error.message === 'restrictedUnavailable' ? 'restrictedUnavailable' : 'actionError', error: true });
+      if (mounted.current) setNotice({ key: 'actionError', error: true });
     } finally { if (mounted.current) setBusy(false); }
   }
 

@@ -4,6 +4,7 @@ import { useLanguage } from '../../contexts/LanguageContext.jsx';
 import { profileText } from '../../utils/profileLanguage.js';
 import { api } from '../../services/api.js';
 import { emptyProfile, prepareProfilePhoto, validateProfile } from '../../utils/studentProfile.js';
+import { FACULTY_PROGRAMS, normalizeFaculty, programsForFaculty } from '../../utils/academicPrograms.js';
 import './profile.css';
 
 function ProfileField({ field, label, editing, values, errors, onChange, t, multiline = false, ...props }) {
@@ -29,13 +30,13 @@ export default function Profile({ user }) {
   useEffect(() => {
     let active = true;
     api('student/profile', null, 'GET').then(({ profile }) => {
-      if (active) { setSaved({ ...emptyProfile, ...profile }); setDraft({ ...emptyProfile, ...profile }); }
+      if (active) { const normalized = { ...emptyProfile, ...profile, faculty: normalizeFaculty(profile.faculty) }; setSaved(normalized); setDraft(normalized); }
     }).catch(error => { if (active) { setLoadError(true); setStatus({ error: true, message: error.message || 'Profil tidak dapat dimuat. Silakan coba lagi.' }); } }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, []);
   const values = editing ? draft : saved;
   const initials = (values.name || 'Mahasiswa').split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase();
-  function change(event) { setDraft(current => ({ ...current, [event.target.name]: event.target.value })); }
+  function change(event) { setDraft(current => ({ ...current, [event.target.name]: event.target.value, ...(event.target.name === 'faculty' ? { studyProgram: '' } : {}) })); }
   function cancel() { setDraft(saved); setErrors({}); setStatus(null); setEditing(false); }
   async function photo(event) {
     const file = event.target.files?.[0];
@@ -81,7 +82,7 @@ export default function Profile({ user }) {
           {editing && values.photo && <button type="button" className="profile-remove-photo" onClick={() => setDraft(current => ({ ...current, photo: '' }))}>{t('Hapus foto profil')}</button>}
         </section>
         <section className="profile-card profile-personal" aria-labelledby="profile-personal-title"><div className="profile-card-heading"><h2 id="profile-personal-title">{t('Informasi pribadi')}</h2><UserRound size={20} aria-hidden="true" /></div><Fields className="profile-fields"><ProfileField {...fieldProps} field="name" label="Nama lengkap" autoComplete="name" maxLength={100} required /><ProfileField {...fieldProps} field="email" label="Email" type="email" autoComplete="email" maxLength={254} required /></Fields></section>
-        <section className="profile-card profile-academic" aria-labelledby="profile-academic-title"><div className="profile-card-heading"><h2 id="profile-academic-title">{t('Informasi akademik')}</h2><GraduationCap size={22} aria-hidden="true" /></div><Fields className="profile-fields"><ProfileField {...fieldProps} field="nim" label="NIM" inputMode="numeric" maxLength={25} required /><ProfileField {...fieldProps} field="studyProgram" label="Program studi" maxLength={120} /><ProfileField {...fieldProps} field="faculty" label="Fakultas" maxLength={120} /></Fields></section>
+        <section className="profile-card profile-academic" aria-labelledby="profile-academic-title"><div className="profile-card-heading"><h2 id="profile-academic-title">{t('Informasi akademik')}</h2><GraduationCap size={22} aria-hidden="true" /></div><Fields className="profile-fields"><ProfileField {...fieldProps} field="nim" label="NIM" inputMode="numeric" maxLength={25} required />{editing ? <div className="profile-field"><label htmlFor="profile-faculty">{t('Fakultas')}</label><select id="profile-faculty" name="faculty" value={draft.faculty} onChange={change} aria-invalid={!!errors.faculty}>{Object.keys(FACULTY_PROGRAMS).map(faculty => <option key={faculty} value={faculty}>{faculty}</option>)}{draft.faculty && !FACULTY_PROGRAMS[draft.faculty] && <option value={draft.faculty}>{draft.faculty}</option>}</select>{errors.faculty && <p className="profile-error">{t(errors.faculty)}</p>}</div> : <ProfileField {...fieldProps} field="faculty" label="Fakultas" />}{editing ? <div className="profile-field"><label htmlFor="profile-studyProgram">{t('Program studi')}</label><select id="profile-studyProgram" name="studyProgram" value={draft.studyProgram} onChange={change} aria-invalid={!!errors.studyProgram}><option value="">{t('Pilih program studi')}</option>{programsForFaculty(draft.faculty).map(program => <option key={program} value={program}>{program}</option>)}{draft.studyProgram && !programsForFaculty(draft.faculty).includes(draft.studyProgram) && <option value={draft.studyProgram}>{draft.studyProgram}</option>}</select>{errors.studyProgram && <p className="profile-error">{t(errors.studyProgram)}</p>}</div> : <ProfileField {...fieldProps} field="studyProgram" label="Program studi" />}</Fields></section>
         <section className="profile-card profile-support" aria-labelledby="profile-support-title"><div className="profile-card-heading"><div><h2 id="profile-support-title">{t('Informasi pendukung')}</h2><p>{t('Kontak dan cerita singkat tentang diri Anda.')}</p></div><Pencil size={19} aria-hidden="true" /></div><Fields className="profile-fields"><ProfileField {...fieldProps} field="phone" label="Nomor telepon" type="tel" autoComplete="tel" maxLength={25} /><ProfileField {...fieldProps} field="address" label="Alamat" autoComplete="street-address" maxLength={300} /><ProfileField {...fieldProps} field="bio" label="Tentang saya" multiline maxLength={500} rows={3} /></Fields></section>
         <div className="profile-actions"><p>{t(editing ? 'Periksa informasi Anda sebelum menyimpan perubahan.' : 'Pastikan informasi profil Anda selalu diperbarui.')}</p><div>{editing ? <><button className="profile-button profile-button-secondary" type="button" onClick={cancel}><X size={17} aria-hidden="true" />{t('Batal')}</button><button className="profile-button profile-button-primary" type="submit"><Save size={17} aria-hidden="true" />{t(saving ? 'Menyimpan...' : 'Simpan Perubahan')}</button></> : <button className="profile-button profile-button-primary" type="button" disabled={loadError} onClick={() => { setDraft(saved); setEditing(true); setStatus(null); }}><Pencil size={17} aria-hidden="true" />{t('Edit Profil')}</button>}</div></div>
       </fieldset>

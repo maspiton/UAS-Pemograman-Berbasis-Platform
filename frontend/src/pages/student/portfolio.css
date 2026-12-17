@@ -89,6 +89,10 @@
   color: var(--color-on-primary-muted);
   font-size: 14px;
 }
+.portfolio-profile-main .portfolio-muted {
+  color: #ffffff !important;
+  opacity: 1;
+}
 .portfolio-profile .portfolio-kicker {
   color: var(--color-accent);
 }

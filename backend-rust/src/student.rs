@@ -27,6 +27,12 @@ fn notfound(s: &str) -> (StatusCode, Json<Value>) {
 fn val(v: &Value, k: &str) -> String {
     v.get(k).and_then(Value::as_str).unwrap_or("").to_string()
 }
+fn normalize_faculty(value: &str) -> &str {
+    if value == "Sains dan Teknologi" { "Fakultas Sains dan Teknologi" } else { value }
+}
+fn valid_academic_pair(faculty: &str, program: &str) -> bool {
+    faculty == "Fakultas Sains dan Teknologi" && ["Agribisnis", "Matematika", "Fisika", "Kimia", "Biologi", "Sistem Informasi", "Teknik Informatika", "Teknik Pertambangan", "Magister Agribisnis", "Magister Teknologi Informasi"].contains(&program)
+}
 fn attachment(row: &libsql::Row, i: i32) -> Value {
     json_text(row.get::<String>(i).ok())
 }
@@ -56,8 +62,10 @@ async fn profile_update(
     let name = val(&b, "name");
     let nim = val(&b, "nim");
     let email = val(&b, "email").to_lowercase();
-    if name.trim().is_empty() || nim.trim().is_empty() || !email.contains('@') {
-        return Err(bad("Nama, NIM, dan email wajib valid."));
+    let faculty = normalize_faculty(&val(&b, "faculty")).to_string();
+    let study_program = val(&b, "studyProgram");
+    if name.trim().is_empty() || nim.trim().is_empty() || !email.contains('@') || !valid_academic_pair(&faculty, &study_program) {
+        return Err(bad("Fakultas dan program studi tidak valid."));
     }
     let c = s.connect().map_err(|_| err())?;
     c.execute(
@@ -66,7 +74,7 @@ async fn profile_update(
     )
     .await
     .map_err(|_| bad("Email atau NIM sudah digunakan."))?;
-    c.execute("INSERT INTO student_profiles(user_id,study_program,faculty,phone,address,bio,photo) VALUES(?,?,?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET study_program=excluded.study_program,faculty=excluded.faculty,phone=excluded.phone,address=excluded.address,bio=excluded.bio,photo=excluded.photo",params![u.0.id,val(&b,"studyProgram"),val(&b,"faculty"),val(&b,"phone"),val(&b,"address"),val(&b,"bio"),val(&b,"photo")]).await.map_err(|_|err())?;
+    c.execute("INSERT INTO student_profiles(user_id,study_program,faculty,phone,address,bio,photo) VALUES(?,?,?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET study_program=excluded.study_program,faculty=excluded.faculty,phone=excluded.phone,address=excluded.address,bio=excluded.bio,photo=excluded.photo",params![u.0.id,study_program,faculty,val(&b,"phone"),val(&b,"address"),val(&b,"bio"),val(&b,"photo")]).await.map_err(|_|err())?;
     profile(State(s), u).await
 }
 async fn dashboard(
@@ -762,7 +770,7 @@ async fn favorite_add(
     let nim = val(&b, "nim");
     let mut q = c
         .query(
-            "SELECT id,email FROM users WHERE nim=? AND role='mahasiswa' AND id<>?",
+            "SELECT id FROM users WHERE nim=? AND role='mahasiswa' AND id<>?",
             params![nim, u.0.id],
         )
         .await
@@ -773,10 +781,9 @@ async fn favorite_add(
         .map_err(|_| err())?
         .ok_or_else(|| notfound("Portofolio tidak tersedia untuk disimpan."))?;
     let id = get_i64(&r, 0);
-    let email = get_text(&r, 1);
     let mut v = c
         .query(
-            "SELECT visibility,allowed_emails FROM student_portfolio_settings WHERE user_id=?",
+            "SELECT visibility FROM student_portfolio_settings WHERE user_id=?",
             [id],
         )
         .await
@@ -786,11 +793,7 @@ async fn favorite_add(
         .await
         .map_err(|_| err())?
         .ok_or_else(|| notfound("Portofolio tidak tersedia."))?;
-    let allow = get_text(&row, 0) == "public"
-        || get_text(&row, 0) == "restricted"
-            && attachment(&row, 1)
-                .as_array()
-                .is_some_and(|a| a.iter().any(|e| e.as_str() == Some(&email)));
+    let allow = get_text(&row, 0) == "public";
     if !allow {
         return Err(notfound("Portofolio tidak tersedia untuk disimpan."));
     }
@@ -836,7 +839,7 @@ async fn preference(
         .get("visibility")
         .and_then(Value::as_str)
         .unwrap_or("private");
-    if !["id", "en"].contains(&lang.as_str()) || !["private", "public", "restricted"].contains(&vis)
+    if !["id", "en"].contains(&lang.as_str()) || !["private", "public"].contains(&vis)
     {
         return Err(bad("Preferensi tidak valid."));
     }

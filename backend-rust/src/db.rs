@@ -71,6 +71,10 @@ pub async fn migrate(database: &Database) -> Result<(), Box<dyn Error>> {
             "003_update_categories",
             include_str!("../migrations/003_update_categories.sql"),
         ),
+        (
+            "004_portfolio_visibility",
+            include_str!("../migrations/004_portfolio_visibility.sql"),
+        ),
     ] {
         let exists: i64 = c
             .query(
