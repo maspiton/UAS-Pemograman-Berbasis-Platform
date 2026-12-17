@@ -28,5 +28,5 @@ export const reportCopy = {
 };
 
 export const reportStatus = (value, text) => ({ Verified: text.verified, Pending: text.pending, Rejected: text.rejected }[value] || value);
-const categories = { Akademik: 'Academic', 'Non-akademik': 'Non-academic', Penelitian: 'Research', Kompetisi: 'Competition', Organisasi: 'Organization', Pelatihan: 'Training', 'Pengabdian masyarakat': 'Community service' };
+const categories = { Akademik: 'Academic', 'Non-akademik': 'Non-academic', Penelitian: 'Research', Kompetisi: 'Competition', Organisasi: 'Organization', Pelatihan: 'Training', 'Pengabdian masyarakat': 'Community service', Seni: 'Arts', Olahraga: 'Sports' };
 export const reportCategory = (value, language) => language === 'en' ? categories[value] || value : value;

@@ -13,12 +13,12 @@ test('student summary uses isolated classes instead of admin summary classes', (
 
 test('desktop bento places total left, verified center, and pending above rejected right', () => {
   assert.match(styles, /grid-template-areas:\s*'total verified pending' 'total verified rejected'/);
-  for (const [key, area] of [['total', 'total'], ['Verified', 'verified'], ['Pending', 'pending'], ['Rejected', 'rejected']]) {
-    assert.ok(styles.includes(`[data-summary='${key}'] { grid-area: ${area}; }`));
+  for (const [key, area] of [['total', 'total'], ['verified', 'verified'], ['pending', 'pending'], ['rejected', 'rejected']]) {
+    assert.match(styles, new RegExp(`\\[data-summary='${key}'\\]\\s*\\{\\s*grid-area: ${area};`));
   }
-  assert.match(styles, /\.student-achievement-summary-dark\s*\{ background: #1f2937;/);
-  assert.match(styles, /\.student-achievement-summary-lime\s*\{ background: #a3e635;/);
-  assert.match(styles, /\.student-achievement-summary-white\s*\{ background: #ffffff;/);
+  assert.match(styles, /\.student-achievement-summary-dark\s*\{[^{]*background: var\(--color-primary\);/);
+  assert.match(styles, /\.student-achievement-summary-lime\s*\{\s*background: var\(--color-accent\);/);
+  assert.match(styles, /\.student-achievement-summary-white\s*\{\s*background: var\(--color-surface\);/);
 });
 
 test('phone summary stacks in reading order', () => {

@@ -103,13 +103,13 @@
 .student-achievement-summary-card[data-summary='total'] {
   grid-area: total;
 }
-.student-achievement-summary-card[data-summary='Verified'] {
+.student-achievement-summary-card[data-summary='verified'] {
   grid-area: verified;
 }
-.student-achievement-summary-card[data-summary='Pending'] {
+.student-achievement-summary-card[data-summary='pending'] {
   grid-area: pending;
 }
-.student-achievement-summary-card[data-summary='Rejected'] {
+.student-achievement-summary-card[data-summary='rejected'] {
   grid-area: rejected;
 }
 .student-achievement-summary-top {
@@ -131,7 +131,7 @@
   font-variant-numeric: tabular-nums;
 }
 .student-achievement-summary-card[data-summary='total'] strong,
-.student-achievement-summary-card[data-summary='Verified'] strong {
+.student-achievement-summary-card[data-summary='verified'] strong {
   margin-block: auto;
 }
 .student-achievement-summary-card p {

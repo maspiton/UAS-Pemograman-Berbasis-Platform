@@ -2,9 +2,12 @@
   "name": "student-portfolio-auth",
   "private": true,
   "scripts": {
-    "dev": "concurrently -n API,WEB -c green,blue \"npm run dev --prefix backend\" \"npm run dev --prefix frontend\"",
+    "dev": "concurrently --kill-others-on-fail -n API,WEB -c green,blue \"cd backend-rust && cargo run\" \"npm run dev --prefix frontend\"",
     "build": "npm run build --prefix frontend",
-    "test": "npm test --prefix backend"
+    "test": "npm run test:frontend && npm run test:backend",
+    "test:frontend": "npm test --prefix frontend",
+    "test:backend": "cargo test --manifest-path backend-rust/Cargo.toml",
+    "start": "cd backend-rust && cargo run"
   },
   "devDependencies": { "concurrently": "^9.2.1" }
 }

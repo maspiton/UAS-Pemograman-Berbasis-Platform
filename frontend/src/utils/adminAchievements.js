@@ -6,6 +6,8 @@ const englishLabels = {
   Organisasi: "Organization",
   Pelatihan: "Training",
   "Pengabdian masyarakat": "Community service",
+  Seni: "Arts",
+  Olahraga: "Sports",
   Universitas: "University",
   Regional: "Regional",
   Nasional: "National",

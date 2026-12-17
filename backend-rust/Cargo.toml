@@ -2,6 +2,7 @@
 name = "portfolio-backend-rust"
 version = "0.1.0"
 edition = "2021"
+default-run = "portfolio-backend-rust"
 
 [dependencies]
 axum = "0.8"

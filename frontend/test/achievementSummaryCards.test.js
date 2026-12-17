@@ -6,9 +6,9 @@ import { achievementText } from '../src/utils/achievementLanguage.js';
 test('achievement overview has exactly four cards with the requested color distribution', () => {
   assert.deepEqual(achievementSummaryCards.map(({ key, tone }) => ({ key, tone })), [
     { key: 'total', tone: 'dark' },
-    { key: 'Verified', tone: 'lime' },
-    { key: 'Pending', tone: 'white' },
-    { key: 'Rejected', tone: 'dark' },
+    { key: 'verified', tone: 'lime' },
+    { key: 'pending', tone: 'white' },
+    { key: 'rejected', tone: 'dark' },
   ]);
 });
 

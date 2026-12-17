@@ -17,7 +17,7 @@ test('student initials stay centered despite the student name span styles', () =
 test('admin students fetches registered data instead of defaulting to an empty prop', () => {
   assert.match(source, /students: suppliedStudents = null/);
   assert.match(source, /api\('admin\/students', null, 'GET'\)/);
-  assert.match(source, /setRemoteStudents\(result.students\)/);
+  assert.match(source, /setRemoteStudents\(result\.students \?\? result\.items \?\? \[\]\)/);
   assert.match(source, /suppliedStudents \?\? remoteStudents \?\? emptyStudents/);
   assert.match(source, /return \(\) => \{ active = false; \}/);
 });

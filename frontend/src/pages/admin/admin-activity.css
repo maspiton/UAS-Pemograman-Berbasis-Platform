@@ -50,8 +50,16 @@
   color: var(--color-on-primary);
 }
 .activity-row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.activity-button.activity-delete-button, .activity-detail-button.activity-delete-button { color: var(--color-on-primary); border-color: var(--color-primary); background: var(--color-primary); }
-.admin-activity-page .activity-delete-button:hover:not(:disabled), .activity-dialog .activity-delete-button:hover:not(:disabled) { background-color: var(--color-accent); border-color: var(--color-accent); color: var(--color-primary); }
+.activity-button.activity-delete-button, .activity-detail-button.activity-delete-button {
+  color: #fff;
+  border-color: #dc2626;
+  background: #dc2626;
+}
+.activity-dialog .activity-delete-button:hover:not(:disabled) {
+  background-color: #b91c1c;
+  border-color: #b91c1c;
+  color: #fff;
+}
 .activity-delete-button:disabled { opacity: .5; cursor: wait; }
 .activity-delete-dialog { max-width: 520px; }
 .activity-delete-dialog p { line-height: 1.7; }
