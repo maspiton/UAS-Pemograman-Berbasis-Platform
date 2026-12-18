@@ -16,6 +16,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { useLanguage } from "../../contexts/LanguageContext.jsx";
+import LanguageSwitcher from '../../components/common/LanguageSwitcher.jsx';
 import { api } from "../../services/api.js";
 import {
   emptyOrganization,
@@ -138,21 +139,9 @@ export default function Organizations() {
           <h1>{t("Pengalaman Organisasi")}</h1>
           <p>{t("Rekam peran, kontribusi, dan perjalanan organisasi Anda.")}</p>
         </div>
-        <button
-          type="button"
-          className="organization-button organization-language"
-          onClick={toggleLanguage}
-          aria-label={
-            language === "id"
+        <LanguageSwitcher language={language} onToggle={toggleLanguage} ariaLabel={language === "id"
               ? "Ubah bahasa ke Inggris"
-              : "Change language to Indonesian"
-          }
-        >
-          <Languages size={18} />
-          <span className={language === "id" ? "is-active" : ""}>ID</span>
-          <span aria-hidden="true">/</span>
-          <span className={language === "en" ? "is-active" : ""}>EN</span>
-        </button>
+              : "Change language to Indonesian"} />
       </header>
       <section
         className="organization-summary"

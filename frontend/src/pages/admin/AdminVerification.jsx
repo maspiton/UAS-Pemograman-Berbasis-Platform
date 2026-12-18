@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { useLanguage } from "../../contexts/LanguageContext.jsx";
+import LanguageSwitcher from '../../components/common/LanguageSwitcher.jsx';
 import { verificationService } from "../../services/verificationService.js";
 import {
   achievementLabel,
@@ -134,20 +135,9 @@ export default function AdminVerification() {
           <h1>{text.title}</h1>
           <p>{text.intro}</p>
         </div>
-        <button
-          type="button"
-          className="verification-language"
-          onClick={toggleLanguage}
-          aria-label={
-            language === "id"
+        <LanguageSwitcher language={language} onToggle={toggleLanguage} ariaLabel={language === "id"
               ? "Ganti bahasa ke Inggris"
-              : "Switch language to Indonesian"
-          }
-        >
-          <Languages size={18} aria-hidden="true" />
-          <strong>{language === "id" ? "ID" : "EN"}</strong>
-          <span>{language === "id" ? " / EN" : " / ID"}</span>
-        </button>
+              : "Switch language to Indonesian"} />
       </header>
       {notice && (
         <div className="verification-alert verification-notice" role="status">

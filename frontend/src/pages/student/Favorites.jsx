@@ -13,6 +13,7 @@ import {
   Play,
 } from "lucide-react";
 import { useLanguage } from "../../contexts/LanguageContext.jsx";
+import LanguageSwitcher from '../../components/common/LanguageSwitcher.jsx';
 import { api } from "../../services/api.js";
 import { useFavoriteCarousel } from "../../hooks/useFavoriteCarousel.js";
 import "./favorites.css";
@@ -153,20 +154,10 @@ export default function Favorites() {
             )}
           </p>
         </div>
-        <button
-          type="button"
-          className="favorites-language"
-          onClick={toggleLanguage}
-          aria-label={t(
+        <LanguageSwitcher language={language} onToggle={toggleLanguage} ariaLabel={t(
             "Ubah bahasa ke Inggris",
             "Change language to Indonesian",
-          )}
-        >
-          <Languages size={17} />
-          <span className={language === "id" ? "active" : ""}>ID</span>
-          <span>/</span>
-          <span className={language === "en" ? "active" : ""}>EN</span>
-        </button>
+          )} />
       </header>
       {notice && (
         <p className="favorites-notice" role="status">

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, CircleAlert, Languages, LoaderCircle, LockKeyhole, Save, ShieldCheck, UserRound, X } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext.jsx';
+import LanguageSwitcher from '../../components/common/LanguageSwitcher.jsx';
 import { api } from '../../services/api.js';
 import { settingsText } from '../../utils/settingsLanguage.js';
 import SettingsCard from '../../components/settings/SettingsCard.jsx';
@@ -71,7 +72,7 @@ export default function Settings() {
   }
 
   return <div className="student-settings" lang={language}>
-    <header className="settings-page-header" data-enter><div><h1>{t('title')}</h1><p>{t('intro')}</p></div><button type="button" className="settings-button settings-language-switch" onClick={toggleLanguage} aria-label={t('switchLanguage')}><Languages size={18} aria-hidden="true" /><span lang="id" className={language === 'id' ? 'is-active' : ''}>ID</span><span aria-hidden="true">/</span><span lang="en" className={language === 'en' ? 'is-active' : ''}>EN</span></button></header>
+    <header className="settings-page-header" data-enter><div><h1>{t('title')}</h1><p>{t('intro')}</p></div><LanguageSwitcher language={language} onToggle={toggleLanguage} ariaLabel={t('switchLanguage')} /></header>
     {loading ? <div className="settings-load" role="status"><LoaderCircle size={26} className="settings-spinner" />{t('loading')}</div>
       : loadError ? <div className="settings-load" role="alert"><ShieldCheck size={30} /><p>{t('loadError')}</p><button className="settings-button" type="button" onClick={() => setReload(value => value + 1)}>{t('retry')}</button></div>
         : <div className="settings-stack">

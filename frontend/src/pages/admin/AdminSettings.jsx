@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Bell, Check, CircleAlert, Languages, LoaderCircle, LockKeyhole, Monitor, RotateCcw, Save, Settings2, ShieldCheck, UserRound, X } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext.jsx';
+import LanguageSwitcher from '../../components/common/LanguageSwitcher.jsx';
 import AdminSettingsCard from '../../components/admin-settings/AdminSettingsCard.jsx';
 import AdminPasswordSettings from '../../components/admin-settings/AdminPasswordSettings.jsx';
 import { adminSettingsService } from '../../services/adminSettingsService.js';
@@ -69,7 +70,7 @@ export default function AdminSettings() {
   }
 
   return <div className={`admin-settings-page${draft?.compactDisplay ? ' as-compact' : ''}`} lang={language}>
-    <header className="as-page-header" data-enter><div><span className="as-eyebrow">{t('admin')}</span><h1>{t('title')}</h1><p>{t('intro')}</p></div><button type="button" className="as-button as-language-switch" disabled={loading || failed || busy} onClick={() => update('language', language === 'id' ? 'en' : 'id')} aria-label={t('switchLanguage')}><Languages size={18} aria-hidden="true" /><span className={language === 'id' ? 'active' : ''}>ID</span><span aria-hidden="true">/</span><span className={language === 'en' ? 'active' : ''}>EN</span></button></header>
+    <header className="as-page-header" data-enter><div><span className="as-eyebrow">{t('admin')}</span><h1>{t('title')}</h1><p>{t('intro')}</p></div><LanguageSwitcher language={language} onToggle={() => update('language', language === 'id' ? 'en' : 'id')} ariaLabel={t('switchLanguage')} disabled={loading || failed || busy} /></header>
     {loading ? <div className="as-state" role="status"><LoaderCircle size={26} className="as-spinner" />{t('loading')}</div> : failed ? <div className="as-state as-alert" role="alert"><CircleAlert size={26} /><p>{t('loadError')}</p><button className="as-button" type="button" onClick={() => setReload(value => value + 1)}>{t('retry')}</button></div> : <>
       <div className="as-bento">
         <AdminSettingsCard id="admin-settings-account" title={t('account')} description={t('accountNote')} Icon={UserRound} tone="slate">

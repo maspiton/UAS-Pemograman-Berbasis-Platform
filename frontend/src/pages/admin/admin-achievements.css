@@ -17,14 +17,6 @@
   gap: 1.5rem;
   margin-bottom: 2rem;
 }
-.admin-achievements-eyebrow {
-  margin: 0 0 0.5rem;
-  color: var(--color-ink-muted);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
 .admin-achievements-header h1 {
   margin: 0;
   font-size: clamp(1.8rem, 3vw, 2.5rem);
@@ -122,6 +114,13 @@
   font-size: 1.8rem;
   letter-spacing: -0.04em;
 }
+.achievement-summary-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.achievement-summary-tag { color: var(--color-on-primary-muted); font-size: .78rem; font-weight: 600; }
+.achievement-summary-value { display: flex; flex-direction: column; align-items: flex-start; gap: .6rem; }
+.achievement-summary-hero .achievement-summary-value p { margin: 0; color: var(--color-on-primary-muted); font-size: .9rem; line-height: 1.35; }
+.achievement-summary-hero .achievement-summary-description { margin-top: .25rem; }
+.achievement-summary-description { max-width: 26rem; color: var(--color-on-primary-muted); font-size: .82rem; line-height: 1.6; }
+.achievement-summary-hero .achievement-summary-value strong { font-size: clamp(3.25rem, 6vw, 5.5rem); line-height: 1; font-variant-numeric: tabular-nums; }
 .achievement-summary-card:nth-child(1) {
   grid-column: span 3;
   grid-row: span 2;
@@ -795,14 +794,14 @@
 .admin-achievement-table td {
   overflow-wrap: anywhere;
 }
-.admin-achievements-eyebrow {
-  display: none;
-}
 .admin-achievements-header h1 {
   font-size: 30px;
 }
 .achievement-summary-card strong {
   font-size: 30px;
+}
+.achievement-summary-hero .achievement-summary-value strong {
+  font-size: clamp(3.25rem, 6vw, 5.5rem);
 }
 .achievement-attachment-preview:hover {
   border-color: var(--color-primary);

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Bell, Check, CheckCheck, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, CircleX, Clock3, Languages, LoaderCircle, Search, X } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext.jsx';
+import LanguageSwitcher from '../../components/common/LanguageSwitcher.jsx';
 import { api } from '../../services/api.js';
 import { notificationText, notificationMessage, notificationStatus } from '../../utils/notificationLanguage.js';
 import './notifications.css';
@@ -128,7 +129,7 @@ export default function Notifications() {
   return <div className="student-notifications" lang={language}>
     <header className="notification-header" data-enter>
       <div><h1>{t('title')}</h1><p>{t('intro')}</p></div>
-      <button className="notification-button notification-language" type="button" onClick={toggleLanguage} aria-label={t('switchLanguage')}><Languages size={18} aria-hidden="true" /><span lang="id" className={language === 'id' ? 'active' : ''}>ID</span><span aria-hidden="true">/</span><span lang="en" className={language === 'en' ? 'active' : ''}>EN</span></button>
+      <LanguageSwitcher language={language} onToggle={toggleLanguage} ariaLabel={t('switchLanguage')} />
     </header>
 
     <section className="notification-summary" aria-label={t('summary')}>

@@ -63,6 +63,8 @@ test('admin discovery is the initial view and carousel requires three portfolios
   assert.match(page, /data.items.length >= 3/);
   assert.match(page, /onSave=\{saveFavorite\}/);
   assert.match(page, /af-summary-button/);
+  assert.match(page, /result\.totalSaved/);
+  assert.match(page, /savedCount\.toLocaleString/);
   assert.match(hook, /items.length < 3 \|\| !enabled/);
   assert.doesNotMatch(hook, /items.length < 2|items.length > 1/);
 });

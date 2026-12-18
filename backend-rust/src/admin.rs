@@ -880,7 +880,14 @@ async fn admin_favorite_query(
         .map(|r| get_i64(&r, 0))
         .unwrap_or(0);
     Ok(Json(
-        json!({"items":items,"programs":programs,"total":if discover {items.len() as i64} else {total}}),
+        json!({
+            "items": items,
+            "programs": programs,
+            // Always scope this KPI to the authenticated admin, independent of
+            // the active view and its search/program filters.
+            "total": if discover { items.len() as i64 } else { total },
+            "totalSaved": total,
+        }),
     ))
 }
 async fn admin_favorite_add(

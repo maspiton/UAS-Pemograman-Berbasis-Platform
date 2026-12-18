@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Activity, ChevronDown, ChevronLeft, ChevronRight, Eye, Languages, LoaderCircle, Network, RotateCcw, Search, UsersRound, X } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext.jsx';
+import LanguageSwitcher from '../../components/common/LanguageSwitcher.jsx';
 import { adminOrganizationService } from '../../services/adminOrganizationService.js';
 import { adminOrganizationCopy, validMembershipYear } from '../../utils/adminOrganizationLanguage.js';
 import { achievementRange } from '../../utils/adminAchievements.js';
@@ -77,7 +78,7 @@ export default function AdminOrganizations() {
     <div className="admin-organizations-page" lang={language}>
       <header className="ao-page-header">
         <div><h1>{text.title}</h1><p>{text.intro}</p></div>
-        <button type="button" className="ao-button ao-language" onClick={toggleLanguage} aria-label={text.switchLanguage}><Languages size={18} aria-hidden="true" /><strong>{language === 'id' ? 'ID' : 'EN'}</strong><span>{language === 'id' ? '/ EN' : '/ ID'}</span></button>
+        <LanguageSwitcher language={language} onToggle={toggleLanguage} ariaLabel={text.switchLanguage} />
       </header>
       {notice && <div className="ao-alert ao-notice" role="alert"><span>{text.detailError}</span><button type="button" className="ao-button ao-icon-button" onClick={() => setNotice(false)} aria-label={text.dismiss}><X size={18} aria-hidden="true" /></button></div>}
       <section className="ao-summary" aria-label={text.summary} aria-busy={loading}>

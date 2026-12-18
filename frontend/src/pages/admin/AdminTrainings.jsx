@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Award, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Eye, FileText, GraduationCap, Languages, LoaderCircle, Search, UsersRound, X, ExternalLink, Download } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext.jsx';
+import LanguageSwitcher from '../../components/common/LanguageSwitcher.jsx';
 import { adminTrainingService } from '../../services/adminTrainingService.js';
 import { adminTrainingCopy, adminTrainingType } from '../../utils/adminTrainingLanguage.js';
 import YearPicker from '../../components/common/YearPicker.jsx';
@@ -20,8 +21,8 @@ function fileUrl(file) {
   return URL.createObjectURL(new Blob([bytes], { type: file.type }));
 }
 
-function SummaryCard({ tone, icon: Icon, label, value }) {
-  return <article className={`admin-training-summary ${tone}`}><span><Icon size={20} aria-hidden="true" /></span><div><p>{label}</p><strong>{Number(value || 0).toLocaleString()}</strong></div></article>;
+function SummaryCard({ tone, icon: Icon, label, value, hero, heroLabel, description }) {
+  return <article className={`admin-training-summary ${tone}${hero ? ' admin-training-summary-hero' : ''}`}><div className="admin-training-summary-header"><span><Icon size={20} aria-hidden="true" /></span>{hero && <span className="admin-training-summary-tag">{heroLabel}</span>}</div><div className="admin-training-summary-value"><p>{label}</p><strong>{Number(value || 0).toLocaleString()}</strong>{description && <span className="admin-training-summary-description">{description}</span>}</div></article>;
 }
 
 function Certificate({ file, text, onError }) {
@@ -75,8 +76,8 @@ export default function AdminTrainings() {
     }
   };
   const rangeStart = data.total ? (data.page - 1) * PAGE_SIZE + 1 : 0; const rangeEnd = Math.min(data.page * PAGE_SIZE, data.total);
-  const cards = [{ icon: FileText, tone: 'dark', value: data.summary?.total, label: text.summary[0] }, { icon: UsersRound, tone: 'lime', value: data.summary?.students, label: text.summary[1] }, { icon: GraduationCap, tone: 'white', value: data.summary?.trainings, label: text.summary[2] }, { icon: CalendarDays, tone: 'white', value: data.summary?.seminars, label: text.summary[3] }, { icon: Award, tone: 'lime', value: data.summary?.certificates, label: text.summary[4] }];
-  return <div className="admin-trainings-page"><header className="admin-trainings-header"><div><p className="admin-trainings-eyebrow">{language === 'en' ? 'Data management' : 'Manajemen data'}</p><h1>{text.title}</h1><p>{text.description}</p></div><button type="button" className="admin-trainings-language" onClick={toggleLanguage} aria-label={text.language}><Languages size={18} /><span className={language === 'id' ? 'active' : ''}>ID</span><span>/</span><span className={language === 'en' ? 'active' : ''}>EN</span></button></header>
+  const cards = [{ icon: FileText, tone: 'dark', value: data.summary?.total, label: text.summary[0], heroLabel: language === 'en' ? 'All activities' : 'Semua kegiatan', description: language === 'en' ? 'Total student training and seminar records.' : 'Akumulasi kegiatan pelatihan dan seminar mahasiswa.', hero: true }, { icon: UsersRound, tone: 'lime', value: data.summary?.students, label: text.summary[1] }, { icon: GraduationCap, tone: 'white', value: data.summary?.trainings, label: text.summary[2] }, { icon: CalendarDays, tone: 'white', value: data.summary?.seminars, label: text.summary[3] }, { icon: Award, tone: 'lime', value: data.summary?.certificates, label: text.summary[4] }];
+  return <div className="admin-trainings-page"><header className="admin-trainings-header"><div><h1>{text.title}</h1><p>{text.description}</p></div><LanguageSwitcher language={language} onToggle={toggleLanguage} ariaLabel={text.language} /></header>
     {notice && <div className="admin-training-alert admin-training-notice" role="status"><span>{notice}</span><button type="button" aria-label={text.dismiss} onClick={() => setNotice('')}><X size={17} /></button></div>}
     <section className="admin-training-summary-grid" aria-label={text.overview}>{cards.map((card, index) => <SummaryCard key={index} {...card} />)}</section>
     {error && !loading && <div className="admin-training-alert" role="alert">{text.error} <button type="button" className="admin-training-secondary" onClick={() => setRefresh(value => value + 1)}>{text.retry}</button></div>}

@@ -31,17 +31,4 @@ export function FormHeading({ title, kicker, intro, icon: Icon, highlight = fals
   );
 }
 
-export function LanguageSwitcher({ language, onToggle }) {
-  return (
-    <button
-      type="button"
-      onClick={onToggle}
-      aria-label={language === 'id' ? 'Switch language to English' : 'Ganti bahasa ke Indonesia'}
-      className="inline-flex min-h-11 shrink-0 items-center gap-2.5 rounded-lg border border-line bg-surface px-3.5 py-2 text-[15px] text-ink-muted transition-colors hover:bg-surface-muted"
-    >
-      <span className={language === 'id' ? 'font-bold text-primary' : ''}>ID</span>
-      <span aria-hidden="true">/</span>
-      <span className={language === 'en' ? 'font-bold text-primary' : ''}>EN</span>
-    </button>
-  );
-}
+export { default as LanguageSwitcher } from './LanguageSwitcher.jsx';

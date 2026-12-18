@@ -12,6 +12,7 @@ import {
   Search,
 } from "lucide-react";
 import { useLanguage } from "../../contexts/LanguageContext.jsx";
+import LanguageSwitcher from '../../components/common/LanguageSwitcher.jsx';
 import { api } from "../../services/api.js";
 import { emptyTraining, isTrainingUpcoming, trainingTypes } from "../../utils/studentTrainings.js";
 import { trainingText } from "../../utils/trainingLanguage.js";
@@ -197,25 +198,9 @@ export default function Trainings() {
             )}
           </p>
         </div>
-        <button
-          type="button"
-          className="training-button training-language"
-          onClick={toggleLanguage}
-          aria-label={
-            language === "id"
+        <LanguageSwitcher language={language} onToggle={toggleLanguage} ariaLabel={language === "id"
               ? "Ubah bahasa ke Inggris"
-              : "Change language to Indonesian"
-          }
-        >
-          <Languages size={18} />
-          <span lang="id" className={language === "id" ? "is-active" : ""}>
-            ID
-          </span>
-          <span aria-hidden="true">/</span>
-          <span lang="en" className={language === "en" ? "is-active" : ""}>
-            EN
-          </span>
-        </button>
+              : "Change language to Indonesian"} />
       </header>
       <div className="training-summary" aria-label={t("Ringkasan kegiatan")}>
         {summaryCards.map(({ key, label, note, tone, Icon }) => (

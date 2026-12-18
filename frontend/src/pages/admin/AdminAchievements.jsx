@@ -18,8 +18,9 @@ import {
   X,
 } from "lucide-react";
 import { useLanguage } from "../../contexts/LanguageContext.jsx";
+import LanguageSwitcher from '../../components/common/LanguageSwitcher.jsx';
 import { adminAchievementService } from "../../services/adminAchievementService.js";
-import { programsForFaculty } from "../../utils/academicPrograms.js";
+import { mergePrograms } from "../../utils/academicPrograms.js";
 import {
   achievementDate,
   achievementLabel,
@@ -174,15 +175,14 @@ function Status({ value, language }) {
   );
 }
 
-function SummaryCard({ tone, icon: Icon, label, value }) {
+function SummaryCard({ tone, icon: Icon, label, value, hero, heroLabel, description }) {
   return (
-    <article className={`achievement-summary-card ${tone}`}>
-      <span className="achievement-summary-icon">
-        <Icon size={20} aria-hidden="true" />
-      </span>
-      <div>
+    <article className={`achievement-summary-card ${tone}${hero ? " achievement-summary-hero" : ""}`}>
+      <div className="achievement-summary-header"><span className="achievement-summary-icon"><Icon size={20} aria-hidden="true" /></span>{hero && <span className="achievement-summary-tag">{heroLabel}</span>}</div>
+      <div className="achievement-summary-value">
         <p>{label}</p>
         <strong>{Number(value || 0).toLocaleString()}</strong>
+        {description && <span className="achievement-summary-description">{description}</span>}
       </div>
     </article>
   );
@@ -492,6 +492,9 @@ export default function AdminAchievements() {
       tone: "dark",
       value: data.summary?.total,
       label: text.summary[0],
+      heroLabel: language === "en" ? "All statuses" : "Semua status",
+      description: language === "en" ? "All student achievement submissions recorded in the system." : "Seluruh pengajuan prestasi mahasiswa yang tercatat di sistem.",
+      hero: true,
     },
     {
       icon: ShieldCheck,
@@ -522,27 +525,12 @@ export default function AdminAchievements() {
     <div className="admin-achievements-page">
       <header className="admin-achievements-header">
         <div>
-          <p className="admin-achievements-eyebrow">
-            {language === "en" ? "Data management" : "Manajemen data"}
-          </p>
           <h1>{text.title}</h1>
           <p>{text.description}</p>
         </div>
-        <button
-          type="button"
-          className="admin-achievements-language"
-          onClick={toggleLanguage}
-          aria-label={
-            language === "en"
+        <LanguageSwitcher language={language} onToggle={toggleLanguage} ariaLabel={language === "en"
               ? "Switch language to Indonesian"
-              : "Ganti bahasa ke Inggris"
-          }
-        >
-          <Languages size={18} aria-hidden="true" />
-          <span className={language === "id" ? "is-active" : ""}>ID</span>
-          <span aria-hidden="true">/</span>
-          <span className={language === "en" ? "is-active" : ""}>EN</span>
-        </button>
+              : "Ganti bahasa ke Inggris"} />
       </header>
       {notice && (
         <div className="admin-achievements-notice" role="status">
@@ -586,7 +574,7 @@ export default function AdminAchievements() {
             <div className="achievement-filter-control">
               <select value={studyProgram} onChange={(event) => change(setStudyProgram)(event.target.value)}>
                 <option value="">{text.allPrograms}</option>
-                {programsForFaculty("Fakultas Sains dan Teknologi").map((item) => <option key={item} value={item}>{item}</option>)}
+                {mergePrograms(data.items?.map(item => item.study_program || item.studyProgram)).map((item) => <option key={item} value={item}>{item}</option>)}
               </select>
               <ChevronDown size={16} aria-hidden="true" />
             </div>

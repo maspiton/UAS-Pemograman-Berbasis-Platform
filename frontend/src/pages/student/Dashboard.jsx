@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { useLanguage } from '../../contexts/LanguageContext.jsx';
 import { api } from '../../services/api.js';
 import { dashboardText } from '../../utils/dashboardLanguage.js';
-import { Activity, ArrowUpRight, BookOpen, CalendarDays, Check, CircleCheck, Clock3, GraduationCap, Info, Languages, ShieldCheck, Trophy, UsersRound, X } from 'lucide-react';
+import { Activity, ArrowUpRight, BookOpen, CalendarDays, Check, CircleCheck, Clock3, GraduationCap, Info, ShieldCheck, Trophy, UsersRound, X } from 'lucide-react';
+import LanguageSwitcher from '../../components/common/LanguageSwitcher.jsx';
 import DashboardCard from '../../components/dashboard/DashboardCard.jsx';
 import AchievementChart from '../../components/dashboard/AchievementChart.jsx';
 import { summarizeDashboard, verificationStatuses } from '../../utils/studentDashboard.js';
@@ -51,7 +52,7 @@ export default function Dashboard({ user, data = null }) {
   return <div className="student-dashboard" lang={language}>
     <header className="dashboard-header" data-enter>
       <div><h1>{t('Halo')}, {name}.</h1><p>{t('Berikut ringkasan aktivitas dan pencapaian Anda.')}</p></div>
-      <div className="dashboard-header-tools"><button type="button" className="dashboard-language" onClick={toggleLanguage} aria-label={language === 'id' ? 'Ubah bahasa dashboard ke Inggris' : 'Change dashboard language to Indonesian'}><Languages size={18} aria-hidden="true" /><span lang="id" className={language === 'id' ? 'is-active' : ''}>ID</span><span aria-hidden="true">/</span><span lang="en" className={language === 'en' ? 'is-active' : ''}>EN</span></button><div className="dashboard-date"><CalendarDays size={16} strokeWidth={1.7} aria-hidden="true" /><time dateTime={new Date().toISOString().slice(0, 10)}>{date.format(new Date())}</time></div></div>
+      <div className="dashboard-header-tools"><LanguageSwitcher language={language} onToggle={toggleLanguage} ariaLabel={language === 'id' ? 'Ubah bahasa dashboard ke Inggris' : 'Change dashboard language to Indonesian'} /><div className="dashboard-date"><CalendarDays size={16} strokeWidth={1.7} aria-hidden="true" /><time dateTime={new Date().toISOString().slice(0, 10)}>{date.format(new Date())}</time></div></div>
     </header>
 
     {!available && <div role={error ? 'alert' : 'status'} className="dashboard-data-notice"><Info size={17} aria-hidden="true" /><p>{t(loading ? 'Memuat data dashboard...' : 'Data dashboard belum dapat dimuat.')} <strong>—</strong> {t('berarti data belum tersedia, bukan jumlah nol.')}</p>{error && <button type="button" onClick={() => setRefresh(value => value + 1)}>{t('Coba lagi')}</button>}</div>}

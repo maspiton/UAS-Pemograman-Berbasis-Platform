@@ -4,6 +4,7 @@ import AchievementTable from '../../components/achievements/AchievementTable.jsx
 import AchievementPagination from '../../components/achievements/AchievementPagination.jsx';
 import { achievementSummaryCards } from '../../components/achievements/achievementSummaryCards.js';
 import { useLanguage } from '../../contexts/LanguageContext.jsx';
+import LanguageSwitcher from '../../components/common/LanguageSwitcher.jsx';
 import { api } from '../../services/api.js';
 import { achievementCategories, emptyAchievement } from '../../utils/studentAchievements.js';
 import { achievementText } from '../../utils/achievementLanguage.js';
@@ -75,7 +76,7 @@ export default function Achievements() {
   const filtered = !!(filters.search || filters.category || filters.year || filters.status);
   const title = dialog?.mode === 'delete' ? 'Hapus prestasi ini?' : dialog?.mode === 'detail' ? 'Detail Prestasi' : dialog?.achievement?.id ? 'Edit Prestasi' : 'Tambah Prestasi';
   return <div className="student-achievements" lang={language}>
-    <header className="achievement-header" data-enter><div><h1>{t('Prestasi Saya')}</h1><p>{t('Catat pencapaian Anda dan pantau status verifikasinya.')}</p></div><div className="achievement-header-actions"><button type="button" className="achievement-button achievement-language" onClick={toggleLanguage} aria-label={language === 'id' ? 'Ubah bahasa ke Inggris' : 'Change language to Indonesian'}><Languages size={18} /><span lang="id" className={language === 'id' ? 'is-active' : ''}>ID</span><span aria-hidden="true">/</span><span lang="en" className={language === 'en' ? 'is-active' : ''}>EN</span></button></div></header>
+    <header className="achievement-header" data-enter><div><h1>{t('Prestasi Saya')}</h1><p>{t('Catat pencapaian Anda dan pantau status verifikasinya.')}</p></div><div className="achievement-header-actions"><LanguageSwitcher language={language} onToggle={toggleLanguage} ariaLabel={language === 'id' ? 'Ubah bahasa ke Inggris' : 'Change language to Indonesian'} /></div></header>
     <div className="student-achievement-summary" aria-label={t('Ringkasan prestasi')}>{achievementSummaryCards.map(({ key, label, note, tone, Icon }) => <div className={`student-achievement-summary-card student-achievement-summary-${tone}`} data-summary={key} key={key}><div className="student-achievement-summary-top"><span>{t(label)}</span><span className="student-achievement-summary-icon"><Icon size={21} strokeWidth={1.7} aria-hidden="true" /></span></div><strong>{loadError ? '—' : data?.summary?.[key] ?? '—'}</strong><p>{t(note)}</p></div>)}</div>
     {notice && <div className="achievement-notice" role={notice.error ? 'alert' : 'status'}><span>{t(notice.message)}</span><button type="button" className="achievement-icon" aria-label={t('Hapus notifikasi')} onClick={() => setNotice(null)}><X size={18} /></button></div>}
     <section className="achievement-list" aria-labelledby="achievement-list-title" aria-busy={loading}>

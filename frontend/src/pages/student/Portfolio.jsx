@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { jsPDF } from "jspdf";
 import { useLanguage } from "../../contexts/LanguageContext.jsx";
+import LanguageSwitcher from '../../components/common/LanguageSwitcher.jsx';
 import { api } from "../../services/api.js";
 import { certificateBlob, trainingDate } from "../../utils/studentTrainings.js";
 import "./portfolio.css";
@@ -209,20 +210,10 @@ export default function Portfolio({ sharedNim }) {
             )}
           </p>
         </div>
-        <button
-          type="button"
-          className="portfolio-language"
-          onClick={toggleLanguage}
-          aria-label={t(
+        <LanguageSwitcher language={language} onToggle={toggleLanguage} ariaLabel={t(
             "Ubah bahasa ke Inggris",
             "Change language to Indonesian",
-          )}
-        >
-          <Languages size={17} />
-          <span className={language === "id" ? "active" : ""}>ID</span>
-          <span>/</span>
-          <span className={language === "en" ? "active" : ""}>EN</span>
-        </button>
+          )} />
       </header>
       {notice && (
         <p className="portfolio-notice" role="status">

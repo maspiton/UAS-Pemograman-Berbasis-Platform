@@ -5,6 +5,7 @@ import {
   CircleAlert, Clock3, FileCheck2, GraduationCap, Languages, LoaderCircle, UsersRound,
 } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext.jsx';
+import LanguageSwitcher from '../../components/common/LanguageSwitcher.jsx';
 import { adminText } from '../../utils/adminNavigation.js';
 import './admin-dashboard.css';
 
@@ -105,7 +106,7 @@ export default function AdminDashboard({ user, data = null, onOpenVerification }
   return <div className="admin-dashboard">
     <header className="admin-dashboard-header">
       <div><p className="admin-eyebrow">{text('Ringkasan sistem', 'System overview')}</p><h1>{text('Dashboard Admin', 'Admin Dashboard')}</h1><p className="admin-intro">{text(`Selamat datang kembali, ${adminName}. Pantau perkembangan data mahasiswa dan prestasi dalam satu ruang.`, `Welcome back, ${adminName}. Monitor student and achievement data in one place.`)}</p></div>
-      <button type="button" onClick={toggleLanguage} className="admin-language-switcher" aria-label={text('Ganti bahasa ke Inggris', 'Switch language to Indonesian')}><Languages size={18} aria-hidden="true" /><span lang="id" className={language === 'id' ? 'is-active' : ''}>ID</span><span aria-hidden="true">/</span><span lang="en" className={language === 'en' ? 'is-active' : ''}>EN</span></button>
+      <LanguageSwitcher language={language} onToggle={toggleLanguage} ariaLabel={text('Ganti bahasa ke Inggris', 'Switch language to Indonesian')} />
     </header>
 
     {!available && <div className={`admin-dashboard-notice${loading ? ' admin-dashboard-loading' : ''}`} role={error ? 'alert' : 'status'} aria-live={loading ? 'polite' : undefined}>{loading && <LoaderCircle className="admin-dashboard-spinner" size={24} aria-hidden="true" />}<p>{loading ? text('Memuat data dashboard...', 'Loading dashboard data...') : text('Data dashboard belum dapat dimuat.', 'Dashboard data could not be loaded.')}</p>{error && <button type="button" onClick={() => setRefresh(value => value + 1)}>{text('Coba lagi', 'Try again')}</button>}</div>}

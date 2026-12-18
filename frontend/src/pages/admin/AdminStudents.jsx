@@ -4,7 +4,9 @@ import {
   FileText, Filter, Languages, LoaderCircle, Mail, Search, UsersRound, X,
 } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext.jsx';
+import LanguageSwitcher from '../../components/common/LanguageSwitcher.jsx';
 import { adminText } from '../../utils/adminNavigation.js';
+import { mergePrograms } from '../../utils/academicPrograms.js';
 import { api } from '../../services/api.js';
 import './admin-students.css';
 
@@ -84,7 +86,7 @@ export default function AdminStudents({ students: suppliedStudents = null, onOpe
   const students = suppliedStudents ?? remoteStudents ?? emptyStudents;
   const available = suppliedStudents !== null || remoteStudents !== null;
 
-  const programs = useMemo(() => [...new Set(students.map(student => student.program).filter(Boolean))].sort(), [students]);
+  const programs = useMemo(() => mergePrograms(students.map(student => student.program)), [students]);
   const summary = useMemo(() => ({
     students: students.length,
     programs: new Set(students.map(student => student.program).filter(Boolean)).size,
@@ -129,7 +131,7 @@ export default function AdminStudents({ students: suppliedStudents = null, onOpe
   }
 
   return <div className="admin-students-page">
-    <header className="admin-students-header"><div><p className="admin-students-eyebrow">{text('Manajemen data', 'Data management')}</p><h1>{text('Data Mahasiswa', 'Student Data')}</h1><p>{text('Kelola informasi mahasiswa terdaftar dan pantau ringkasan prestasi mereka.', 'Manage registered student information and monitor their achievement summaries.')}</p></div><button type="button" className="admin-students-language" onClick={toggleLanguage} aria-label={text('Ganti bahasa ke Inggris', 'Switch language to Indonesian')}><Languages size={18} aria-hidden="true" /><span className={language === 'id' ? 'is-active' : ''}>ID</span><span aria-hidden="true">/</span><span className={language === 'en' ? 'is-active' : ''}>EN</span></button></header>
+    <header className="admin-students-header"><div><h1>{text('Data Mahasiswa', 'Student Data')}</h1><p>{text('Kelola informasi mahasiswa terdaftar dan pantau ringkasan prestasi mereka.', 'Manage registered student information and monitor their achievement summaries.')}</p></div><LanguageSwitcher language={language} onToggle={toggleLanguage} ariaLabel={text('Ganti bahasa ke Inggris', 'Switch language to Indonesian')} /></header>
     {notice && <div className="admin-students-notice" role="status"><span>{notice}</span><button type="button" onClick={() => setNotice('')} aria-label={text('Tutup pemberitahuan', 'Close notification')}><X size={17} aria-hidden="true" /></button></div>}
     {error && <div className="admin-students-notice" role="alert"><span>{text('Data mahasiswa gagal dimuat. Silakan coba lagi.', 'Student data could not be loaded. Please try again.')}</span><button type="button" onClick={() => setRefresh(value => value + 1)}>{text('Coba lagi', 'Try again')}</button></div>}
     <section className="admin-students-summary" aria-label={text('Ringkasan mahasiswa', 'Student summary')}>{summaryCards.map(card => <SummaryCard key={card.key} card={card} value={available ? summary[card.key] : null} language={language} />)}</section>

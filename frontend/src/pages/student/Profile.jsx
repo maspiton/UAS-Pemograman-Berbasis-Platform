@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Camera, Check, ChevronDown, GraduationCap, Languages, LoaderCircle, Pencil, Save, UserRound, X } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext.jsx';
+import LanguageSwitcher from '../../components/common/LanguageSwitcher.jsx';
 import { profileText } from '../../utils/profileLanguage.js';
 import { api } from '../../services/api.js';
 import { emptyProfile, prepareProfilePhoto, validateProfile } from '../../utils/studentProfile.js';
@@ -68,7 +69,7 @@ export default function Profile({ user }) {
   const fieldProps = { editing, values, errors, onChange: change, t };
   const Fields = editing ? 'div' : 'dl';
   return <div className="student-profile" lang={language}>
-    <header className="profile-header" data-enter><div><h1>{t('Profil Saya')}</h1><p>{t('Kelola identitas dan informasi akademik Anda.')}</p></div><button type="button" className="profile-language" onClick={toggleLanguage} aria-label={language === 'id' ? 'Ubah bahasa profil ke Inggris' : 'Change profile language to Indonesian'}><Languages size={18} aria-hidden="true" /><span lang="id" className={language === 'id' ? 'is-active' : ''}>ID</span><span aria-hidden="true">/</span><span lang="en" className={language === 'en' ? 'is-active' : ''}>EN</span></button></header>
+    <header className="profile-header" data-enter><div><h1>{t('Profil Saya')}</h1><p>{t('Kelola identitas dan informasi akademik Anda.')}</p></div><LanguageSwitcher language={language} onToggle={toggleLanguage} ariaLabel={language === 'id' ? 'Ubah bahasa profil ke Inggris' : 'Change profile language to Indonesian'} /></header>
     {loading && <p className="profile-message" role="status"><LoaderCircle size={17} className="profile-spinner" aria-hidden="true" />{t('Memuat profil Anda...')}</p>}
     {status && <p className={`profile-message ${status.error ? 'profile-message-error' : ''}`} role={status.error ? 'alert' : 'status'}>{status.error ? <X size={17} aria-hidden="true" /> : <Check size={17} aria-hidden="true" />}{t(status.message)}</p>}
     <form onSubmit={save} noValidate aria-busy={saving}>
