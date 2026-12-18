@@ -27,7 +27,7 @@ export default function BackgroundSlideshow({
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 overflow-hidden"
+      className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-3xl max-[760px]:rounded-b-3xl"
     >
       {SLIDES.map((src, index) => (
         <img

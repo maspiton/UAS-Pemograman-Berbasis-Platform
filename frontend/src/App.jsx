@@ -33,7 +33,7 @@ function AuthLayout() {
     return <AdminLayout auth={auth} />;
   }
   return (
-    <main className="grid min-h-svh grid-cols-[minmax(0,48fr)_minmax(0,52fr)] gap-4 overflow-x-clip p-4 max-[760px]:grid-cols-1 max-[760px]:gap-0 max-[760px]:p-0">
+    <main className="grid min-h-svh grid-cols-[minmax(0,48fr)_minmax(0,52fr)] items-start gap-4 overflow-x-clip p-4 max-[760px]:grid-cols-1 max-[760px]:gap-0 max-[760px]:p-0">
       <a href="#auth-form" className="fixed -top-[100px] left-6 z-10 rounded-lg bg-accent p-3.5 text-primary focus:top-5">
         {t('Lewati ke formulir')}
       </a>

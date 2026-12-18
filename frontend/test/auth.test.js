@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { validateAuthForm } from "../src/utils/validators.js";
 import { translate } from "../src/utils/i18n.js";
+import { PORTFOLIO_SLIDES } from "../src/utils/storySlides.js";
 
 const account = {
   name: "Test Student",
@@ -42,6 +43,20 @@ test("password reset validates confirmation", () => {
       .confirmPassword,
   );
 });
+test("hero portfolio slider has three localized slides and labels", () => {
+  assert.equal(PORTFOLIO_SLIDES.length, 3);
+  assert.deepEqual(PORTFOLIO_SLIDES.map((slide) => translate("en", slide.label)), [
+    "STUDENT PORTFOLIO",
+    "ACHIEVEMENT VERIFICATION",
+    "COMPLETE ACTIVITIES",
+  ]);
+  assert.deepEqual(PORTFOLIO_SLIDES.map((slide) => translate("en", slide.badge)), [
+    "Documented achievements",
+    "Admin verified",
+    "One unified portal",
+  ]);
+});
+
 test("language switch translates known text and preserves unknown values", () => {
   assert.equal(translate("en", "Selamat datang kembali."), "Welcome back.");
   assert.equal(
