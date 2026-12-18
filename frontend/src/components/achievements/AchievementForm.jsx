@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { FileText, Upload, X } from 'lucide-react';
+import { ChevronDown, FileText, Upload, X } from 'lucide-react';
 import { achievementCategories, achievementLevels, achievementPayload, readAchievementFile, validateAchievement } from '../../utils/studentAchievements.js';
 
 export default function AchievementForm({ initial, onSave, onCancel, busy, t }) {
@@ -38,7 +38,7 @@ export default function AchievementForm({ initial, onSave, onCancel, busy, t }) 
   }
   const field = (name, label, options = {}) => <div className={`achievement-field ${name === 'description' ? 'achievement-full' : ''}`}>
     <label htmlFor={`achievement-${name}`}>{t(label)}{name !== 'description' && ' *'}</label>
-    {options.choices ? <select id={`achievement-${name}`} name={name} value={draft[name]} onChange={change} required aria-invalid={!!errors[name]} aria-describedby={errors[name] ? `error-${name}` : undefined}><option value="">{t(options.placeholder)}</option>{options.choices.map(value => <option key={value} value={value}>{t(value)}</option>)}</select>
+    {options.choices ? <div className="achievement-select-control"><select id={`achievement-${name}`} name={name} value={draft[name]} onChange={change} required aria-invalid={!!errors[name]} aria-describedby={errors[name] ? `error-${name}` : undefined}><option value="">{t(options.placeholder)}</option>{options.choices.map(value => <option key={value} value={value}>{t(value)}</option>)}</select><ChevronDown size={16} aria-hidden="true" /></div>
       : name === 'description' ? <textarea id={`achievement-${name}`} name={name} rows={4} maxLength={3000} value={draft[name]} onChange={change} aria-invalid={!!errors[name]} aria-describedby={errors[name] ? `error-${name}` : undefined} />
         : <input id={`achievement-${name}`} name={name} value={draft[name]} onChange={change} required aria-invalid={!!errors[name]} aria-describedby={errors[name] ? `error-${name}` : undefined} {...options} />}
     {errors[name] && <p id={`error-${name}`} className="achievement-error">{t(errors[name])}</p>}

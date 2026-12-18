@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   CalendarDays,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Eye,
@@ -234,7 +235,7 @@ export default function Organizations() {
             <label htmlFor="organization-period">
               {t("Periode keanggotaan")}
             </label>
-            <select
+            <div className="organization-select-control"><select
               id="organization-period"
               value={filters.period}
               onChange={(event) =>
@@ -248,7 +249,7 @@ export default function Organizations() {
               <option value="">{t("Semua periode")}</option>
               <option value="active">{t("Aktif")}</option>
               <option value="completed">{t("Selesai")}</option>
-            </select>
+            </select><ChevronDown size={16} aria-hidden="true" /></div>
           </div>
         </div>
         {loading ? (

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Heart,
@@ -7,6 +8,7 @@ import {
   Search,
   UserRound,
   ExternalLink,
+  LoaderCircle,
   Pause,
   Play,
 } from "lucide-react";
@@ -260,7 +262,7 @@ export default function Favorites() {
             <span className="sr-only">
               {t("Filter program studi", "Filter study program")}
             </span>
-            <select
+            <div className="favorite-select-control"><select
               value={studyProgram}
               onChange={(event) => setStudyProgram(event.target.value)}
             >
@@ -272,7 +274,7 @@ export default function Favorites() {
                   {program}
                 </option>
               ))}
-            </select>
+            </select><ChevronDown size={16} aria-hidden="true" /></div>
           </label>
         </div>
         {loadError ? (
@@ -283,12 +285,10 @@ export default function Favorites() {
             )}
           </p>
         ) : loading ? (
-          <p className="favorites-empty">
-            {t(
-               "Memuat portofolio...",
-               "Loading portfolios...",
-            )}
-          </p>
+          <div className="favorites-loading-card" role="status" aria-live="polite">
+            <LoaderCircle className="favorites-spinner" size={30} aria-hidden="true" />
+            <span>{t("Memuat portofolio...", "Loading portfolios...")}</span>
+          </div>
         ) : items.length ? (
           <div
             className="favorites-rail"

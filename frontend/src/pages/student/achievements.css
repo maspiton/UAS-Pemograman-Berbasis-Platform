@@ -191,11 +191,53 @@
     font-size: 30px;
   }
 }
+.achievement-select-control {
+  position: relative;
+  width: 100%;
+  flex: 1 1 auto;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.achievement-select-control select {
+  appearance: none;
+  width: 100%;
+  padding-right: 2.5rem;
+}
+.achievement-select-control > svg {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: var(--color-ink-muted);
+}
+.achievement-field .year-picker { width: 100%; }
+.achievement-page-size-control,
+.achievement-page-size-control select {
+  box-sizing: border-box;
+}
+.achievement-page-size-control {
+  position: relative;
+  min-width: 72px;
+}
+.achievement-page-size-control select {
+  appearance: none;
+  width: 100%;
+  padding-right: 2.5rem;
+}
+.achievement-page-size-control > svg {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: var(--color-ink-muted);
+}
 .achievement-list {
   background: var(--color-surface);
   border: 1px solid var(--color-line);
   border-radius: 12px;
-  overflow: hidden;
+  overflow: visible;
 }
 .achievement-list-heading {
   display: flex;
@@ -626,6 +668,21 @@
 }
 .achievement-full {
   grid-column: 1 / -1;
+}
+.achievement-detail-loading {
+  min-height: 240px;
+  padding: 40px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--color-ink-muted);
+  text-align: center;
+}
+.achievement-detail-loading p {
+  margin: 0;
+  font-size: 13px;
 }
 .achievement-form-note {
   color: var(--color-ink-muted);

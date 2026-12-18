@@ -27,7 +27,7 @@ export default function AchievementTable({ items, language, opening, onOpen, t }
               <div className="achievement-row-actions">{actions.map(({ mode, label, Icon }) => (
                 <button type="button" className="achievement-icon" key={mode}
                   aria-label={`${t(label)}: ${item.name}`} title={t(label)}
-                  disabled={opening !== null} onClick={() => onOpen(item, mode)}>
+                  disabled={opening !== null && opening !== item.id} onClick={() => onOpen(item, mode)}>
                   <Icon size={17} aria-hidden="true" />
                 </button>
               ))}</div>

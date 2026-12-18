@@ -208,8 +208,27 @@
     14px "Plus Jakarta Sans",
     sans-serif;
 }
-.organization-search > div {
+.organization-search > div,
+.organization-select-control {
   position: relative;
+}
+.organization-select-control {
+  width: 100%;
+  flex: 1 1 auto;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.organization-select-control select {
+  appearance: none;
+  padding-right: 2.5rem;
+}
+.organization-select-control > svg {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: var(--color-ink-muted);
 }
 .organization-search svg {
   position: absolute;
@@ -342,12 +361,38 @@
   border-radius: 8px;
   background: transparent;
   color: inherit;
+  transition: background 0.18s, color 0.18s;
 }
-.organization-row-actions button:hover {
-  background: var(--color-surface-muted);
+.organization-row-actions button {
+  color: inherit;
+}
+.organization-card-dark .organization-row-actions button {
+  color: var(--color-on-primary);
+}
+.organization-card-dark .organization-row-actions button:hover,
+.organization-card-dark .organization-row-actions button:focus-visible {
+  background: var(--color-accent);
+  color: var(--color-primary);
+}
+.organization-card:not(.organization-card-dark) .organization-row-actions button:hover,
+.organization-card:not(.organization-card-dark) .organization-row-actions button:focus-visible {
+  background: color-mix(in srgb, var(--color-primary) 10%, var(--color-surface));
+  color: var(--color-primary);
+  border: 1px solid var(--color-line);
+}
+.organization-card:not(.organization-card-dark) .organization-row-actions button.organization-danger-icon:hover,
+.organization-card:not(.organization-card-dark) .organization-row-actions button.organization-danger-icon:focus-visible {
+  background: color-mix(in srgb, #dc2626 14%, var(--color-surface));
+  color: #991b1b !important;
+  border-color: #fecaca;
 }
 .organization-danger-icon {
-  color: var(--color-primary) !important;
+  color: inherit !important;
+}
+.organization-card-dark .organization-danger-icon:hover,
+.organization-card-dark .organization-danger-icon:focus-visible {
+  background: #fecaca;
+  color: #991b1b !important;
 }
 .organization-pagination {
   display: flex;

@@ -4,6 +4,7 @@ import {
   Download,
   ExternalLink,
   FileText,
+  LoaderCircle,
   Languages,
   Printer,
   QrCode,
@@ -156,6 +157,10 @@ export default function Portfolio({ sharedNim }) {
       10,
       10,
     );
+    if (profile.bio?.trim()) {
+      line(t("Tentang Saya", "About Me"), 13, 4);
+      line(profile.bio);
+    }
     line(t("Prestasi terverifikasi", "Verified achievements"), 13, 4);
     achievements.forEach((item) =>
       line(
@@ -183,9 +188,10 @@ export default function Portfolio({ sharedNim }) {
   if (loading)
     return (
       <div className="portfolio-page">
-        <p className="portfolio-state">
-          {t("Memuat portofolio...", "Loading portfolio...")}
-        </p>
+        <div className="portfolio-loading-card" role="status" aria-live="polite">
+          <LoaderCircle className="portfolio-spinner" size={30} aria-hidden="true" />
+          <span>{t("Memuat portofolio...", "Loading portfolio...")}</span>
+        </div>
       </div>
     );
   return (
@@ -271,6 +277,15 @@ export default function Portfolio({ sharedNim }) {
         ))}
       </section>
       <main className="portfolio-content">
+        {profile.bio?.trim() && (
+          <section className="portfolio-section" aria-labelledby="about-title">
+            <SectionHeading
+              icon={UserRound}
+              title={t("Tentang Saya", "About Me")}
+            />
+            <p className="portfolio-about-text">{profile.bio}</p>
+          </section>
+        )}
         <section
           className="portfolio-section"
           aria-labelledby="achievements-title"

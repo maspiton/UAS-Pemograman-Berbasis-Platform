@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { FileCheck2, Upload, X } from "lucide-react";
+import { ChevronDown, FileCheck2, Upload, X } from "lucide-react";
 import {
   readTrainingCertificate,
   trainingPayload,
@@ -81,14 +81,14 @@ export default function TrainingForm({
           {options.required && " *"}
         </label>
         {name === "type" ? (
-          <select {...props}>
+          <div className="training-select-control"><select {...props}>
             <option value="">{t("Pilih jenis kegiatan.")}</option>
             {trainingTypes.map((type) => (
               <option key={type} value={type}>
                 {t(type)}
               </option>
             ))}
-          </select>
+          </select><ChevronDown size={16} aria-hidden="true" /></div>
         ) : name === "description" ? (
           <textarea {...props} rows={5} maxLength={3000} />
         ) : (

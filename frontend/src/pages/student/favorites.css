@@ -208,6 +208,9 @@
   padding: 0 13px;
   color: var(--color-ink-muted);
 }
+.favorite-select-control { position: relative; width: 100%; flex: 1 1 auto; min-width: 0; box-sizing: border-box; }
+.favorite-select-control select { appearance: none; padding-right: 2.5rem; }
+.favorite-select-control > svg { position: absolute; top: 50%; right: 12px; transform: translateY(-50%); pointer-events: none; color: var(--color-ink-muted); }
 .favorites-filters input,
 .favorites-filters select {
   width: 100%;
@@ -332,6 +335,26 @@
   text-align: center;
   padding: 54px 20px;
   color: var(--color-ink-muted);
+}
+.favorites-loading-card {
+  min-height: 320px;
+  box-sizing: border-box;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 24px;
+  border: 1px solid var(--color-line);
+  border-radius: 16px;
+  background: var(--color-surface);
+  color: var(--color-ink-muted);
+}
+.favorites-spinner {
+  color: var(--color-primary);
+  animation: favorites-spin 1s linear infinite;
+}
+@keyframes favorites-spin {
+  to { transform: rotate(360deg); }
 }
 .favorites-empty-icon {
   display: grid;

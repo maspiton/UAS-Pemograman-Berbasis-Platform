@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { achievementPageNumbers } from '../../utils/studentAchievements.js';
 
 export default function AchievementPagination({ data, onPage, onPageSize, t }) {
@@ -10,9 +10,9 @@ export default function AchievementPagination({ data, onPage, onPageSize, t }) {
     <footer className="achievement-pagination">
       <div className="achievement-page-size">
         <label htmlFor="achievement-page-size">{t('Baris per halaman')}</label>
-        <select id="achievement-page-size" value={pageSize} onChange={event => onPageSize(Number(event.target.value))}>
+        <div className="achievement-page-size-control"><select id="achievement-page-size" value={pageSize} onChange={event => onPageSize(Number(event.target.value))}>
           {[8, 16, 24].map(size => <option key={size} value={size}>{size}</option>)}
-        </select>
+        </select><ChevronDown size={16} aria-hidden="true" /></div>
         <p role="status">{t('Menampilkan')} {start}–{end} {t('dari')} {total} {t('prestasi')}</p>
       </div>
       <nav aria-label={t('Navigasi halaman prestasi')}>

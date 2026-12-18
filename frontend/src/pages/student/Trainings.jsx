@@ -3,6 +3,7 @@ import {
   BookOpen,
   CalendarClock,
   CheckCheck,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Languages,
@@ -18,6 +19,7 @@ import TrainingCard from "../../components/trainings/TrainingCard.jsx";
 import TrainingDialog from "../../components/trainings/TrainingDialog.jsx";
 import TrainingForm from "../../components/trainings/TrainingForm.jsx";
 import TrainingDetail from "../../components/trainings/TrainingDetail.jsx";
+import YearPicker from "../../components/common/YearPicker.jsx";
 import "./trainings.css";
 
 const initialFilters = { search: "", type: "", year: "", page: 1 };
@@ -299,7 +301,7 @@ export default function Trainings() {
           ].map(({ name, label, all, values }) => (
             <div className="training-field" key={name}>
               <label htmlFor={`training-filter-${name}`}>{t(label)}</label>
-              <select
+              {name === "year" ? <YearPicker id="training-filter-year" value={filters.year} onChange={value => setFilters(current => ({ ...current, year: value, page: 1 }))} allLabel={t(all)} ariaLabel={t(label)} /> : <div className="training-select-control"><select
                 id={`training-filter-${name}`}
                 name={name}
                 value={filters[name]}
@@ -311,7 +313,7 @@ export default function Trainings() {
                     {t(value)}
                   </option>
                 ))}
-              </select>
+              </select><ChevronDown size={16} aria-hidden="true" /></div>}
             </div>
           ))}
         </div>

@@ -6,6 +6,7 @@ export const english = {
   'ceritanya.': 'story.',
   'Tempat untuk mendokumentasikan prestasi dan membangun portofolio digital mahasiswa.': 'A place to document achievements and build your digital student portfolio.',
   'PORTOFOLIO MAHASISWA': 'STUDENT PORTFOLIO',
+  'Tentang Saya': 'About Me',
   'Ruang untuk': 'A space for',
   'pencapaianmu.': 'your achievements.',
   'Ruang untuk pencapaianmu.': 'A space for your achievements.',

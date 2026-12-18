@@ -20,6 +20,7 @@ export function useFavoriteCarousel(railRef, items, suspended) {
   const [focused, setFocused] = useState(false);
   const [touching, setTouching] = useState(false);
   const manualUntil = useRef(0);
+  const lastAutoScrollLeft = useRef(null);
   const cycleWidth = useRef(0);
   const paused =
     !enabled || reducedMotion || hovered || focused || touching || suspended;
@@ -40,7 +41,9 @@ export function useFavoriteCarousel(railRef, items, suspended) {
       const repeat = rail.children[items.length];
       cycleWidth.current =
         repeat && start ? repeat.offsetLeft - start.offsetLeft : 0;
-      rail.scrollLeft = cycleWidth.current;
+      lastAutoScrollLeft.current = 0;
+      rail.scrollLeft = 0;
+      manualUntil.current = 0;
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -54,16 +57,21 @@ export function useFavoriteCarousel(railRef, items, suspended) {
     let frame;
     let previous;
     let position = rail.scrollLeft;
+    let wasPlaying = false;
     const tick = (now) => {
-      if (
-        previous !== undefined &&
-        !document.hidden &&
-        now > manualUntil.current
-      ) {
-        position += Math.min(now - previous, 50) * 0.028;
-        position = wrapCarouselPosition(position, cycleWidth.current);
+      const playing = !document.hidden && now > manualUntil.current;
+      if (playing && !wasPlaying) position = rail.scrollLeft;
+      if (playing && previous !== undefined) {
+        position += Math.min(now - previous, 50) * 0.045;
+        if (cycleWidth.current > 0 && position >= cycleWidth.current * 2) {
+          position = cycleWidth.current;
+        }
+        lastAutoScrollLeft.current = position;
         rail.scrollLeft = position;
-      } else position = rail.scrollLeft;
+      } else if (!playing) {
+        position = rail.scrollLeft;
+      }
+      wasPlaying = playing;
       previous = now;
       frame = requestAnimationFrame(tick);
     };
@@ -75,11 +83,17 @@ export function useFavoriteCarousel(railRef, items, suspended) {
     const rail = railRef.current;
     if (!rail) return;
     manualUntil.current = performance.now() + 4000;
-    if (items.length >= 3)
-      rail.scrollLeft = wrapCarouselPosition(
-        rail.scrollLeft,
-        cycleWidth.current,
-      );
+    const maxScroll = rail.scrollWidth - rail.clientWidth;
+    if (direction < 0 && rail.scrollLeft <= 1) {
+      lastAutoScrollLeft.current = null;
+      rail.scrollTo({ left: maxScroll, behavior: reducedMotion ? "auto" : "smooth" });
+      return;
+    }
+    if (direction > 0 && rail.scrollLeft >= maxScroll - 1) {
+      lastAutoScrollLeft.current = null;
+      rail.scrollTo({ left: 0, behavior: reducedMotion ? "auto" : "smooth" });
+      return;
+    }
     const step = rail.children[1]
       ? rail.children[1].offsetLeft - rail.children[0].offsetLeft
       : rail.clientWidth;
@@ -91,6 +105,7 @@ export function useFavoriteCarousel(railRef, items, suspended) {
 
   function toggle() {
     setEnabled((value) => {
+      if (!value) manualUntil.current = 0;
       try {
         localStorage.setItem(preferenceKey, value ? "off" : "on");
       } catch {
@@ -124,13 +139,13 @@ export function useFavoriteCarousel(railRef, items, suspended) {
       },
       onScroll: () => {
         const rail = railRef.current;
-        if (rail && !focused && items.length >= 3 && cycleWidth.current > 0) {
-          const next = wrapCarouselPosition(
-            rail.scrollLeft,
-            cycleWidth.current,
-          );
-          if (Math.abs(next - rail.scrollLeft) > 1) rail.scrollLeft = next;
+        const autoPosition = lastAutoScrollLeft.current;
+        if (rail && autoPosition !== null && Math.abs(rail.scrollLeft - autoPosition) <= 2) {
+          lastAutoScrollLeft.current = null;
+          return;
         }
+        lastAutoScrollLeft.current = null;
+        manualUntil.current = performance.now() + 4000;
       },
     },
   };

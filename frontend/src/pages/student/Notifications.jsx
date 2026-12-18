@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bell, Check, CheckCheck, ChevronLeft, ChevronRight, CircleCheck, CircleX, Clock3, Languages, LoaderCircle, Search, X } from 'lucide-react';
+import { Bell, Check, CheckCheck, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, CircleX, Clock3, Languages, LoaderCircle, Search, X } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext.jsx';
 import { api } from '../../services/api.js';
 import { notificationText, notificationMessage, notificationStatus } from '../../utils/notificationLanguage.js';
@@ -144,8 +144,8 @@ export default function Notifications() {
       <div className="notification-panel-heading"><div><h2 id="notification-list-title">{t('list')}</h2><p>{t('listNote')}</p></div><button className="notification-button notification-primary" type="button" onClick={markAll} disabled={busy || loading || loadError || !data?.summary?.unread}><CheckCheck size={18} aria-hidden="true" />{t('mark')}</button></div>
       <div className="notification-filters">
         <label className="notification-search"><span>{t('search')}</span><div><Search size={18} aria-hidden="true" /><input type="search" maxLength={180} value={search} onChange={event => setSearch(event.target.value)} placeholder={t('placeholder')} /></div></label>
-        <label><span>{t('category')}</span><select value={filters.category} onChange={event => update('category', event.target.value)}><option value="">{t('categories')}</option>{['verified', 'rejected', 'status'].map(value => <option key={value} value={value}>{t(value)}</option>)}</select></label>
-        <label><span>{t('readFilter')}</span><select value={filters.read} onChange={event => update('read', event.target.value)}>{['all', 'unread', 'read'].map(value => <option key={value} value={value}>{t(value)}</option>)}</select></label>
+        <label><span>{t('category')}</span><div className="notification-select-control"><select value={filters.category} onChange={event => update('category', event.target.value)}><option value="">{t('categories')}</option>{['verified', 'rejected', 'status'].map(value => <option key={value} value={value}>{t(value)}</option>)}</select><ChevronDown size={16} aria-hidden="true" /></div></label>
+        <label><span>{t('readFilter')}</span><div className="notification-select-control"><select value={filters.read} onChange={event => update('read', event.target.value)}>{['all', 'unread', 'read'].map(value => <option key={value} value={value}>{t(value)}</option>)}</select><ChevronDown size={16} aria-hidden="true" /></div></label>
       </div>
       {loading ? <div className="notification-empty" role="status"><LoaderCircle className="notification-spinner" size={28} /><p>{t('loading')}</p></div>
         : loadError ? <div className="notification-empty" role="alert"><Bell size={30} aria-hidden="true" /><h3>{t('loadError')}</h3><p>{t('retryNote')}</p><button type="button" className="notification-button" onClick={() => setReload(value => value + 1)}>{t('retry')}</button></div>
