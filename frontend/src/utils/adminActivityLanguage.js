@@ -11,6 +11,15 @@ export const activityCopy = {
 
 export const activityActionKeys = ['login', 'create', 'update', 'delete', 'verify', 'reject'];
 
+export const activityActionTone = action => ({
+  login: 'slate',
+  create: 'blue',
+  update: 'blue',
+  verify: 'green',
+  delete: 'red',
+  reject: 'red',
+}[action] || 'slate');
+
 const entityTypeText = item => String(item?.entityType ?? item?.entity_type ?? item?.targetType ?? item?.target_type ?? item?.module ?? '').toLowerCase();
 const roleText = item => String(item?.userRole ?? item?.user_role ?? '').toLowerCase();
 

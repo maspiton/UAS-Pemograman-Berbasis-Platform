@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { formatActivityTime } from '../../utils/adminActivityDate.js';
-import { activityActionLabel, activityContextLabel } from '../../utils/adminActivityLanguage.js';
+import { activityActionLabel, activityActionTone, activityContextLabel } from '../../utils/adminActivityLanguage.js';
 
 const FIELD_NAMES = {
   name: ['Nama prestasi', 'Achievement name'], category: ['Kategori', 'Category'],
@@ -40,7 +40,7 @@ export default function ActivityDetail({ item, copy, language, onClose }) {
       <div><span className="activity-eyebrow">{copy.record} #{item.id}</span><h2 id="activity-detail-title">{copy.details}</h2></div>
       <button type="button" className="activity-icon-button" aria-label={copy.closeDetail} onClick={onClose}><X size={20} /></button>
     </header>
-    <div className="activity-alert" role="status">{activityActionLabel(copy, item.action, item.entityName, item)}</div>
+    <div className="activity-alert" role="status"><span className={`activity-tag activity-tag-${activityActionTone(item.action)}`}>{activityActionLabel(copy, item.action, item.entityName, item)}</span></div>
     <dl className="activity-detail-grid">
       <div><dt>{copy.userCol}</dt><dd>{item.userName || '—'}<small>{copy.roles[item.userRole] || '—'}</small></dd></div>
       <div><dt>{copy.identifier}</dt><dd>{item.userIdentifier || '—'}<small>{copy.userId}: {item.userId || '—'}</small></dd></div>

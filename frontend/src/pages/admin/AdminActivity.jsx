@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Clock3, Filter, History, Languages, LoaderCircle, Search, ShieldCheck, UserRound, X } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext.jsx';
 import { adminActivityService } from '../../services/adminActivityService.js';
-import { activityActionKeys, activityActionLabel, activityCopy, activityRelatedLabel } from '../../utils/adminActivityLanguage.js';
+import { activityActionKeys, activityActionLabel, activityActionTone, activityCopy, activityRelatedLabel } from '../../utils/adminActivityLanguage.js';
 import { formatActivityTime } from '../../utils/adminActivityDate.js';
 import ActivityDetail from '../../components/admin-activity/ActivityDetail.jsx';
 import ActivityDeleteDialog from '../../components/admin-activity/ActivityDeleteDialog.jsx';
@@ -92,7 +92,7 @@ export default function AdminActivity() {
               const Icon = actionIcon[item.action] || History;
               return <tr key={item.id}>
                 <td data-label={copy.userCol}><strong>{item.userName || '—'}</strong><span>{copy.roles[item.userRole] || item.userRole || '—'}</span></td>
-                <td data-label={copy.action}><span className={`activity-tag ${item.action}`}><Icon size={14} aria-hidden="true" />{activityActionLabel(copy, item.action, item.entityName, item)}</span></td>
+                <td data-label={copy.action}><span className={`activity-tag activity-tag-${activityActionTone(item.action)}`}><Icon size={14} aria-hidden="true" />{activityActionLabel(copy, item.action, item.entityName, item)}</span></td>
                 <td data-label={copy.detail}>{activityActionLabel(copy, item.action, item.entityName, item)}{item.action !== 'login' && (item.afterData?.name || item.beforeData?.name || item.entityName) ? `: ${item.afterData?.name || item.beforeData?.name || item.entityName}` : ''}</td>
                 <td data-label={copy.related}>{activityRelatedLabel(copy, item)}</td>
                 <td data-label={`${copy.time} (WIB)`}><time dateTime={item.occurredAt}>{formatActivityTime(item.occurredAt, language)}</time></td>
