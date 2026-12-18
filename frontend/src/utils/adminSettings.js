@@ -1,4 +1,4 @@
-export const defaultAdminPreferences = { language: 'id', notifications: true, compactDisplay: false };
+export const defaultAdminPreferences = { language: 'id' };
 
 export function adminPreferencesChanged(saved, draft) {
   return !!saved && !!draft && Object.keys(defaultAdminPreferences).some(key => saved[key] !== draft[key]);

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bell, Check, CircleAlert, Languages, LoaderCircle, LockKeyhole, Monitor, RotateCcw, Save, Settings2, ShieldCheck, UserRound, X } from 'lucide-react';
+import { Check, CircleAlert, Languages, LoaderCircle, LockKeyhole, RotateCcw, Save, Settings2, ShieldCheck, UserRound, X } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext.jsx';
 import LanguageSwitcher from '../../components/common/LanguageSwitcher.jsx';
 import AdminSettingsCard from '../../components/admin-settings/AdminSettingsCard.jsx';
@@ -69,7 +69,7 @@ export default function AdminSettings() {
     finally { if (mounted.current) setBusy(false); }
   }
 
-  return <div className={`admin-settings-page${draft?.compactDisplay ? ' as-compact' : ''}`} lang={language}>
+  return <div className="admin-settings-page" lang={language}>
     <header className="as-page-header" data-enter><div><span className="as-eyebrow">{t('admin')}</span><h1>{t('title')}</h1><p>{t('intro')}</p></div><LanguageSwitcher language={language} onToggle={() => update('language', language === 'id' ? 'en' : 'id')} ariaLabel={t('switchLanguage')} disabled={loading || failed || busy} /></header>
     {loading ? <div className="as-state" role="status"><LoaderCircle size={26} className="as-spinner" />{t('loading')}</div> : failed ? <div className="as-state as-alert" role="alert"><CircleAlert size={26} /><p>{t('loadError')}</p><button className="as-button" type="button" onClick={() => setReload(value => value + 1)}>{t('retry')}</button></div> : <>
       <div className="as-bento">
@@ -84,9 +84,7 @@ export default function AdminSettings() {
           <p className="as-help as-language-help">{t('languageHelp')}</p>
         </AdminSettingsCard>
         <AdminSettingsCard id="admin-settings-system" title={t('system')} description={t('systemNote')} Icon={Settings2} tone="slate">
-          <PreferenceToggle name="notifications" value={draft.notifications} onChange={update} disabled={busy} t={t} Icon={Bell} />
-          <PreferenceToggle name="compactDisplay" value={draft.compactDisplay} onChange={update} disabled={busy} t={t} Icon={Monitor} />
-          <div className="as-version"><span>{t('version')}</span><strong>v{version}</strong></div><p className="as-help">{t('scope')}</p>
+          <div className="as-app-info"><div className="as-version"><span>{t('version')}</span><strong>v{version}</strong></div><p className="as-help">{t('scope')}</p></div>
         </AdminSettingsCard>
       </div>
       {notice && <div className="as-alert as-page-alert" role={notice.error ? 'alert' : 'status'}>{notice.error ? <CircleAlert size={19} aria-hidden="true" /> : <Check size={19} aria-hidden="true" />}<span>{t(notice.key)}</span><button type="button" className="as-icon-button" aria-label={t('close')} onClick={() => setNotice(null)}><X size={18} /></button></div>}

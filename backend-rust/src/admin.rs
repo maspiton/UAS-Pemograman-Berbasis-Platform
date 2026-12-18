@@ -561,9 +561,9 @@ async fn settings(State(s): State<AppState>, u: AdminUser) -> ApiResult {
     let c = s.connect().map_err(|_| db_error())?;
     let mut q=c.query("SELECT u.name,u.email,u.name,u.role,coalesce(p.photo,'') FROM users u LEFT JOIN student_profiles p ON p.user_id=u.id WHERE u.id=?",[u.0.id]).await.map_err(|_|db_error())?;
     let account = q.next().await.map_err(|_| db_error())?.map(|x| json!({"name":get_text(&x,0),"email":get_text(&x,1),"username":get_text(&x,2),"role":get_text(&x,3),"photo":get_text(&x,4)})).unwrap_or_else(|| json!({"name":"","email":"","username":"","role":"admin","photo":""}));
-    let mut q=c.query("SELECT language,notifications,compact_display FROM admin_account_preferences WHERE user_id=?",[u.0.id]).await.map_err(|_|db_error())?;
+    let mut q=c.query("SELECT language FROM admin_account_preferences WHERE user_id=?",[u.0.id]).await.map_err(|_|db_error())?;
     let r = q.next().await.map_err(|_| db_error())?;
-    let preferences = json!({"language":r.as_ref().map(|x|get_text(x,0)).unwrap_or("id".into()),"notifications":r.as_ref().map(|x|get_i64(x,1)!=0).unwrap_or(true),"compactDisplay":r.as_ref().is_some_and(|x|get_i64(x,2)!=0)});
+    let preferences = json!({"language":r.as_ref().map(|x|get_text(x,0)).unwrap_or("id".into())});
     Ok(Json(json!({"account":account,"preferences":preferences})))
 }
 async fn preferences(State(s): State<AppState>, u: AdminUser, Json(b): Json<Value>) -> ApiResult {
@@ -571,13 +571,9 @@ async fn preferences(State(s): State<AppState>, u: AdminUser, Json(b): Json<Valu
     if !["id", "en"].contains(&lang) {
         return Err(bad("Preferensi tidak valid."));
     }
-    let n = b["notifications"].as_bool().unwrap_or(true);
-    let compact = b["compactDisplay"].as_bool().unwrap_or(false);
     let c = s.connect().map_err(|_| db_error())?;
-    c.execute("INSERT INTO admin_account_preferences(user_id,language,notifications,compact_display) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET language=excluded.language,notifications=excluded.notifications,compact_display=excluded.compact_display,updated_at=datetime('now')",params![u.0.id,lang,if n{1}else{0},if compact{1}else{0}]).await.map_err(|_|db_error())?;
-    Ok(Json(
-        json!({"preferences":{"language":lang,"notifications":n,"compactDisplay":compact}}),
-    ))
+    c.execute("INSERT INTO admin_account_preferences(user_id,language) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET language=excluded.language,updated_at=datetime('now')",params![u.0.id,lang]).await.map_err(|_|db_error())?;
+    Ok(Json(json!({"preferences":{"language":lang}})))
 }
 async fn password(State(s): State<AppState>, u: AdminUser, Json(b): Json<Value>) -> ApiResult {
     let old = b["currentPassword"].as_str().unwrap_or("");
@@ -1023,16 +1019,6 @@ pub fn routes() -> Router<AppState> {
         .route("/api/admin/activity", get(activity))
         .route(
             "/api/admin/activity/{id}",
-            get(activity_detail).delete(activity_delete),
-        )
-        .route("/api/admin/activities", get(activity))
-        .route(
-            "/api/admin/activities/{id}",
-            get(activity_detail).delete(activity_delete),
-        )
-        .route("/api/admin/activity-logs", get(activity))
-        .route(
-            "/api/admin/activity-logs/{id}",
             get(activity_detail).delete(activity_delete),
         )
         .route("/api/admin/settings", get(settings))

@@ -6,7 +6,7 @@ import { adminSettingsService } from '../src/services/adminSettingsService.js';
 import '../src/index.css';
 
 // Isolated visual fixture. These identities are test data, never production fallbacks.
-let preferences = { language: 'id', notifications: true, compactDisplay: false };
+let preferences = { language: 'id' };
 adminSettingsService.get = async () => ({ account: { name: 'Admin Pengujian', email: 'admin@example.test', role: 'admin', username: null, photo: null }, preferences: { ...preferences } });
 adminSettingsService.savePreferences = async values => { preferences = { ...values }; return { preferences }; };
 adminSettingsService.changePassword = async () => {};

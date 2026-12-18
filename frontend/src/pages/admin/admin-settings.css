@@ -92,7 +92,8 @@
 .as-toggle[aria-checked='true']::before { background: var(--as-lime); border-color: var(--as-lime); }
 .as-toggle[aria-checked='true'] > span { transform: translateX(20px); background: var(--as-slate); }
 .as-toggle:disabled { opacity: .6; cursor: not-allowed; }
-.as-version { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 0 16px; font-size: 13px; color: var(--color-on-primary-muted); }
+.as-app-info { display: flex; flex-direction: column; justify-content: center; min-height: 148px; }
+.as-version { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 0 16px; font-size: 13px; color: var(--color-on-primary-muted); }
 .as-version strong { font-size: 13px; font-weight: 500; color: var(--as-lime); border: 1px solid var(--color-primary); background: var(--color-primary); padding: 4px 10px; border-radius: 8px; }
 .as-alert { display: flex; align-items: flex-start; gap: 12px; padding: 16px; background: var(--color-surface-muted); border: 1px solid var(--color-accent); border-left: 4px solid var(--as-lime); border-radius: 12px; color: var(--as-slate); margin: 0; font-size: 13px; }
 .as-alert > svg { flex-shrink: 0; margin-top: 2px; }
@@ -110,8 +111,6 @@
 .admin-settings-page :is(button, input):focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; }
 .as-slate button:focus-visible { outline-color: var(--as-lime); }
 .as-spinner { animation: as-spin 1s linear infinite; }
-.as-compact { --as-gap: 16px; --as-padding: 20px; }
-.as-compact .as-system-row { padding-block: 12px; }
 @keyframes as-spin { to { transform: rotate(360deg); } }
 @keyframes as-enter { from { opacity: .4; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 @media (max-width: 1199px) {

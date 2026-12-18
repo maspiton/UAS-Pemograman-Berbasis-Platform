@@ -4,10 +4,10 @@ import { accountInitials, adminPreferencesChanged, defaultAdminPreferences } fro
 import { adminSettingsText } from '../src/utils/adminSettingsLanguage.js';
 import { validatePasswordChange } from '../src/utils/studentSettings.js';
 
-test('admin preference changes include language and both system controls', () => {
+test('admin preference changes include language only', () => {
   assert.equal(adminPreferencesChanged(null, null), false);
   assert.equal(adminPreferencesChanged(defaultAdminPreferences, { ...defaultAdminPreferences }), false);
-  for (const changes of [{ language: 'en' }, { notifications: false }, { compactDisplay: true }]) {
+  for (const changes of [{ language: 'en' }]) {
     assert.equal(adminPreferencesChanged(defaultAdminPreferences, { ...defaultAdminPreferences, ...changes }), true);
   }
 });
@@ -19,7 +19,7 @@ test('avatar uses real account initials with a safe fallback', () => {
 });
 
 test('admin settings copy is available in both languages including password errors', () => {
-  for (const key of ['title', 'account', 'system', 'notificationsNote', 'compactDisplayNote', 'resetNote', 'passwordRules', 'currentPasswordIncorrect', 'passwordRateLimit', 'save']) {
+  for (const key of ['title', 'account', 'system', 'resetNote', 'passwordRules', 'currentPasswordIncorrect', 'passwordRateLimit', 'save']) {
     for (const language of ['id', 'en']) assert.notEqual(adminSettingsText(language, key), key);
   }
 });
