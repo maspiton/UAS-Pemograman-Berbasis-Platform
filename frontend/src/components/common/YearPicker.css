@@ -1,5 +1,21 @@
 .year-picker { position: relative; min-width: 0; }
 .year-picker-trigger { box-sizing: border-box; width: 100%; min-height: 44px; height: 44px; display: flex; align-items: center; gap: .6rem; padding: 0 .8rem; border: 1px solid var(--color-line); border-radius: .7rem; background: var(--color-surface); color: var(--color-primary); font: inherit; font-size: .8rem; text-align: left; cursor: pointer; }
+.student-trainings .year-picker-trigger,
+.student-achievements .year-picker-trigger {
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.student-trainings .year-picker-trigger:hover:not(:disabled),
+.student-achievements .year-picker-trigger:hover:not(:disabled) {
+  border-color: var(--color-primary);
+}
+.student-trainings .year-picker-trigger:focus-visible,
+.student-trainings .year-picker-trigger[aria-expanded="true"],
+.student-achievements .year-picker-trigger:focus-visible,
+.student-achievements .year-picker-trigger[aria-expanded="true"] {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 72%, transparent);
+  outline: none;
+}
 .year-picker-trigger:focus-visible,
 .year-picker-trigger[aria-expanded="true"] { border-color: var(--color-primary); outline: 2px solid var(--color-accent); outline-offset: 1px; }
 .year-picker-trigger svg { flex: 0 0 auto; }.year-picker-trigger svg:last-child { margin-left: auto; }

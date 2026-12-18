@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { ALL_PROGRAMS } from '../src/utils/academicPrograms.js';
 
 test('student favorites starts with public discovery and retains saved view and carousel', async () => {
   const page = await readFile(new URL('../src/pages/student/Favorites.jsx', import.meta.url), 'utf8');
@@ -12,6 +13,14 @@ test('student favorites starts with public discovery and retains saved view and 
   assert.match(page, /changeView\('saved'\)/);
   assert.match(page, /useFavoriteCarousel\(/);
   assert.match(page, /\[\.\.\.items, \.\.\.items, \.\.\.items\]/);
+});
+
+test('student favorites uses the complete shared study program list', async () => {
+  const page = await readFile(new URL('../src/pages/student/Favorites.jsx', import.meta.url), 'utf8');
+  assert.equal(ALL_PROGRAMS.length, 10);
+  assert.match(page, /import \{ ALL_PROGRAMS \} from ["']\.\.\/\.\.\/utils\/academicPrograms\.js["'];/);
+  assert.match(page, /ALL_PROGRAMS\.map\(\(program\) =>/);
+  assert.doesNotMatch(page, /programs\.map\(\(program\) =>/);
 });
 
 test('student carousel only repeats and scrolls automatically with at least three portfolios', async () => {

@@ -242,6 +242,29 @@
 .organization-search input::placeholder {
   color: var(--color-ink-muted);
 }
+.organization-search > div,
+.organization-select-control {
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.organization-search > div:hover:not(:has(:disabled)),
+.organization-select-control:hover:not(:has(:disabled)) {
+  border-color: var(--color-primary);
+}
+.organization-search > div:focus-within,
+.organization-select-control:focus-within {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 72%, transparent);
+}
+.organization-search input,
+.organization-select-control select {
+  border: 0;
+}
+.organization-search input:focus-visible,
+.organization-select-control select:focus-visible {
+  outline: none;
+}
 .organization-bento {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -211,6 +211,16 @@
 .favorite-select-control { position: relative; width: 100%; flex: 1 1 auto; min-width: 0; box-sizing: border-box; }
 .favorite-select-control select { appearance: none; padding-right: 2.5rem; }
 .favorite-select-control > svg { position: absolute; top: 50%; right: 12px; transform: translateY(-50%); pointer-events: none; color: var(--color-ink-muted); }
+.favorites-filters label {
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.favorites-filters label:hover:not(:has(:disabled)) {
+  border-color: var(--color-primary);
+}
+.favorites-filters label:focus-within {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 72%, transparent);
+}
 .favorites-filters input,
 .favorites-filters select {
   width: 100%;
@@ -220,7 +230,11 @@
   background: transparent;
   color: var(--color-primary);
   font: inherit;
-  outline-offset: 2px;
+  outline: none;
+}
+.favorites-filters input:focus-visible,
+.favorites-filters select:focus-visible {
+  outline: none;
 }
 .favorites-rail {
   position: relative;

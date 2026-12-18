@@ -16,6 +16,7 @@ import { useLanguage } from "../../contexts/LanguageContext.jsx";
 import LanguageSwitcher from '../../components/common/LanguageSwitcher.jsx';
 import { api } from "../../services/api.js";
 import { useFavoriteCarousel } from "../../hooks/useFavoriteCarousel.js";
+import { ALL_PROGRAMS } from "../../utils/academicPrograms.js";
 import "./favorites.css";
 
 function initials(name = "") {
@@ -33,7 +34,6 @@ function initials(name = "") {
 export default function Favorites() {
   const { language, toggleLanguage } = useLanguage();
   const [items, setItems] = useState([]);
-  const [programs, setPrograms] = useState([]);
   const [total, setTotal] = useState(0);
   const [search, setSearch] = useState("");
   const [studyProgram, setStudyProgram] = useState("");
@@ -69,7 +69,6 @@ export default function Favorites() {
       .then((result) => {
         if (active) {
           setItems(result.items || []);
-          setPrograms(result.programs || []);
           setTotal(result.total || 0);
         }
       })
@@ -260,7 +259,7 @@ export default function Favorites() {
               <option value="">
                 {t("Semua program studi", "All study programs")}
               </option>
-              {programs.map((program) => (
+              {ALL_PROGRAMS.map((program) => (
                 <option value={program} key={program}>
                   {program}
                 </option>
