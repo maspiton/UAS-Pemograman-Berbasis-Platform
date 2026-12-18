@@ -548,41 +548,199 @@
     animation: none;
   }
 }
+@page {
+  size: A4 portrait;
+  margin: 12mm;
+}
+
 @media print {
+  body:has(.portfolio-page) {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
   body:has(.portfolio-page) aside,
   body:has(.portfolio-page) dialog,
   body:has(.portfolio-page) header:not(.portfolio-header),
+  body:has(.portfolio-page) nav,
   body:has(.portfolio-page) a[href='#student-content'] {
     display: none !important;
   }
   body:has(.portfolio-page) #student-content {
+    width: 100% !important;
+    max-width: none !important;
     margin: 0 !important;
+    padding: 0 !important;
   }
   .portfolio-page {
+    width: 100%;
+    max-width: none;
+    margin: 0;
     padding: 0;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
   .portfolio-header,
+  .portfolio-notice,
   .portfolio-actions,
   .portfolio-visibility,
-  .portfolio-footer {
-    display: none;
+  .portfolio-footer,
+  .portfolio-action-buttons,
+  .portfolio-button {
+    display: none !important;
   }
   .portfolio-profile {
-    color: var(--color-ink-strong);
-    background: var(--color-surface);
-    border: 1px solid var(--color-line);
-  }
-  .portfolio-summary-card.dark {
-    color: var(--color-primary);
-    background: var(--color-surface-muted);
-  }
-  .portfolio-summary-card.lime {
-    background: var(--color-surface-muted);
-  }
-  .portfolio-section {
+    grid-template-columns: auto 1fr auto;
+    gap: 14px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    border-radius: 10px;
+    color: var(--color-on-primary);
+    background: var(--color-primary);
+    box-shadow: none;
     break-inside: avoid;
+    page-break-inside: avoid;
   }
-  .portfolio-page {
-    max-width: none;
+  .portfolio-avatar {
+    width: 62px;
+    height: 62px;
+  }
+  .portfolio-profile h2 {
+    font-size: 20px;
+    margin-bottom: 3px;
+  }
+  .portfolio-profile p {
+    margin: 1px 0;
+    font-size: 11px;
+    line-height: 1.35;
+  }
+  .portfolio-contact {
+    gap: 3px;
+    font-size: 10px;
+  }
+  .portfolio-summary {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .portfolio-summary-card,
+  .portfolio-summary-card.dark,
+  .portfolio-summary-card.lime,
+  .portfolio-summary-card.white {
+    min-height: 0;
+    box-sizing: border-box;
+    padding: 10px;
+    gap: 5px;
+    border: 1px solid var(--color-line);
+    border-radius: 8px;
+    color: var(--color-primary);
+    background: var(--color-surface);
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .portfolio-summary-card svg {
+    width: 16px;
+    height: 16px;
+  }
+  .portfolio-summary-card strong {
+    font-size: 22px;
+  }
+  .portfolio-summary-card span {
+    font-size: 10px;
+    line-height: 1.25;
+  }
+  .portfolio-content {
+    gap: 10px;
+  }
+  .portfolio-section,
+  .portfolio-actions {
+    padding: 14px 16px;
+    border-radius: 10px;
+    box-shadow: none;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .portfolio-section-heading {
+    gap: 8px;
+    margin-bottom: 10px;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  .portfolio-section-title {
+    gap: 7px;
+  }
+  .portfolio-section-title h2 {
+    font-size: 16px;
+  }
+  .portfolio-icon {
+    width: 27px;
+    height: 27px;
+  }
+  .portfolio-count {
+    padding: 4px 8px;
+  }
+  .portfolio-achievement-list,
+  .portfolio-card-grid {
+    gap: 6px;
+  }
+  .portfolio-achievement,
+  .portfolio-info-card,
+  .portfolio-qr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .portfolio-achievement {
+    gap: 6px 14px;
+    padding: 10px 0;
+  }
+  .portfolio-achievement h3,
+  .portfolio-info-card h3 {
+    font-size: 14px;
+    margin-bottom: 3px;
+  }
+  .portfolio-achievement p,
+  .portfolio-info-card p {
+    font-size: 11px;
+    line-height: 1.35;
+    margin: 2px 0;
+  }
+  .portfolio-achievement dl {
+    gap: 18px;
+    margin-top: 2px;
+  }
+  .portfolio-achievement dt,
+  .portfolio-achievement dd {
+    font-size: 10px;
+  }
+  .portfolio-info-card {
+    padding: 12px;
+  }
+  .portfolio-about-text {
+    line-height: 1.45;
+  }
+  .portfolio-file {
+    display: none !important;
+  }
+  .portfolio-actions {
+    display: flex;
+    padding: 12px 16px;
+    gap: 12px;
+  }
+  .portfolio-actions > div:first-child {
+    flex: 1;
+  }
+  .portfolio-actions .portfolio-section-heading {
+    margin-bottom: 5px;
+  }
+  .portfolio-qr {
+    padding: 8px;
+    gap: 4px;
+    font-size: 9px;
+  }
+  .portfolio-qr img {
+    width: 88px;
+    height: 88px;
+    padding: 4px;
   }
 }
