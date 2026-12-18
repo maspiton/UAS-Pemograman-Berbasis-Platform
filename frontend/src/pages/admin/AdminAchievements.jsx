@@ -11,6 +11,7 @@ import {
   FileText,
   Image,
   Languages,
+  LoaderCircle,
   ShieldCheck,
   Trophy,
   UserRound,
@@ -421,7 +422,7 @@ export default function AdminAchievements() {
   const [selected, setSelected] = useState(null);
   const [notice, setNotice] = useState("");
   const [refresh, setRefresh] = useState(0);
-  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailLoading, setDetailLoading] = useState(null);
   const detailRequest = useRef(0);
   useEffect(
     () => () => {
@@ -468,14 +469,14 @@ export default function AdminAchievements() {
   );
   const openDetail = async (id) => {
     const request = ++detailRequest.current;
-    setDetailLoading(true);
+    setDetailLoading(id);
     try {
       const result = await adminAchievementService.detail(id);
       if (request === detailRequest.current) setSelected(result.achievement);
     } catch {
       if (request === detailRequest.current) setNotice(text.error);
     } finally {
-      if (request === detailRequest.current) setDetailLoading(false);
+      if (request === detailRequest.current) setDetailLoading(null);
     }
   };
   const range = achievementRange(
@@ -625,7 +626,8 @@ export default function AdminAchievements() {
         <div className="achievement-table-wrap" aria-busy={loading}>
           {loading ? (
             <div className="achievement-table-state" role="status">
-              {text.loading}
+              <LoaderCircle className="admin-achievement-spinner" size={30} aria-hidden="true" />
+              <span>{text.loading}</span>
             </div>
           ) : error ? (
             <div className="achievement-table-state">
@@ -685,11 +687,15 @@ export default function AdminAchievements() {
                       <button
                         type="button"
                         className="achievement-detail-button"
-                        disabled={detailLoading}
+                        disabled={detailLoading === item.id || loading}
                         onClick={() => openDetail(item.id)}
                         aria-label={`${text.details}: ${item.name}`}
                       >
-                        <Eye size={16} aria-hidden="true" />
+                        {detailLoading === item.id ? (
+                          <LoaderCircle className="achievement-detail-spinner" size={14} aria-hidden="true" />
+                        ) : (
+                          <Eye size={16} aria-hidden="true" />
+                        )}
                         {text.details}
                       </button>
                     </td>

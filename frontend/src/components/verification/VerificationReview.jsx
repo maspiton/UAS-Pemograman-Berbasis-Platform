@@ -110,17 +110,18 @@ export default function VerificationReview({
           <X size={20} aria-hidden="true" />
         </button>
       </header>
-      <p className="verification-alert" role="status">
-        {failed ? text.saveError : locked ? text.stale : text.opened}
-      </p>
-      {(failed || locked) && onReload && (
-        <div className="verification-button-row">
-          <button type="button" className="verification-secondary" onClick={onReload}>
-            <RotateCcw size={16} aria-hidden="true" />{text.reloadDetail}
-          </button>
-        </div>
-      )}
-      <div className="verification-review-grid">
+      <div className="verification-dialog-content">
+        <p className="verification-alert" role="status">
+          {failed ? text.saveError : locked ? text.stale : text.opened}
+        </p>
+        {(failed || locked) && onReload && (
+          <div className="verification-button-row">
+            <button type="button" className="verification-secondary" onClick={onReload}>
+              <RotateCcw size={16} aria-hidden="true" />{text.reloadDetail}
+            </button>
+          </div>
+        )}
+        <div className="verification-review-grid">
         <section className="verification-card verification-student">
           <h3>
             <UserRound size={20} aria-hidden="true" />
@@ -260,6 +261,7 @@ export default function VerificationReview({
             </div>
           )}
         </section>
+        </div>
       </div>
     </dialog>
   );

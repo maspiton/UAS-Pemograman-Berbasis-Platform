@@ -7,6 +7,7 @@ import {
   ChevronRight,
   Eye,
   Languages,
+  LoaderCircle,
   RotateCcw,
   Search,
   ShieldCheck,
@@ -258,8 +259,9 @@ export default function AdminVerification() {
             aria-busy={loading}
           >
             {loading ? (
-              <div className="verification-empty" role="status">
-                {text.loading}
+              <div className="verification-empty verification-loading-state" role="status" aria-live="polite">
+                <LoaderCircle className="verification-spinner" size={30} aria-hidden="true" />
+                <span>{text.loading}</span>
               </div>
             ) : failed ? (
               <div className="verification-empty">
@@ -322,13 +324,13 @@ export default function AdminVerification() {
                       <td data-label={text.examination}>
                         <button
                           type="button"
-                          className="verification-secondary whitespace-nowrap"
-                          disabled={Boolean(detailLoading)}
+                          className="verification-secondary verification-detail-button whitespace-nowrap"
+                          disabled={detailLoading === item.id || loading}
                           onClick={() => inspect(item.id)}
                           aria-label={`${text.inspect}: ${item.name}`}
                         >
-                          <Eye size={16} aria-hidden="true" />
-                          {detailLoading === item.id ? text.detailLoading : text.inspect}
+                          {detailLoading === item.id ? <LoaderCircle className="verification-detail-spinner" size={14} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+                          {text.inspect}
                         </button>
                       </td>
                     </tr>

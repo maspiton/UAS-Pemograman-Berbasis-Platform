@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Activity, ChevronDown, ChevronLeft, ChevronRight, Eye, Languages, Network, RotateCcw, Search, UsersRound, X } from 'lucide-react';
+import { Activity, ChevronDown, ChevronLeft, ChevronRight, Eye, Languages, LoaderCircle, Network, RotateCcw, Search, UsersRound, X } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext.jsx';
 import { adminOrganizationService } from '../../services/adminOrganizationService.js';
 import { adminOrganizationCopy, validMembershipYear } from '../../utils/adminOrganizationLanguage.js';
@@ -99,7 +99,7 @@ export default function AdminOrganizations() {
         {invalidYear && <p id="ao-year-error" className="ao-alert" role="alert">{text.yearError}</p>}
         <div className="ao-filter-row"><p id="ao-period-hint" className="ao-muted">{text.periodHint}</p><div className="ao-actions">{hasFilters && <button type="button" className="ao-text-button" onClick={resetFilters}>{text.reset}</button>}<button type="button" className="ao-text-button" disabled={loading || invalidYear} onClick={() => setRefresh((value) => value + 1)}><RotateCcw size={15} aria-hidden="true" />{text.refresh}</button></div></div>
         <div className="ao-table-wrap" aria-busy={loading}>
-          {loading ? <div className="ao-empty" role="status">{text.loading}</div> : invalidYear ? null : failed ? (
+          {loading ? <div className="ao-empty ao-loading-state" role="status" aria-live="polite"><LoaderCircle className="ao-spinner" size={30} aria-hidden="true" /><span>{text.loading}</span></div> : invalidYear ? null : failed ? (
             <div className="ao-empty"><p className="ao-alert" role="alert">{text.error}</p><button type="button" className="ao-button" onClick={() => setRefresh((value) => value + 1)}>{text.retry}</button></div>
           ) : !data.items.length ? (
             <div className="ao-empty"><Network size={30} aria-hidden="true" /><h3>{text.empty}</h3><p>{hasFilters ? text.emptyFiltered : text.emptyHint}</p>{hasFilters && <button type="button" className="ao-button" onClick={resetFilters}>{text.reset}</button>}</div>
@@ -113,7 +113,7 @@ export default function AdminOrganizations() {
               <td data-label={text.position}>{item.position}</td>
               <td data-label={text.period}>{organizationPeriod(item, language)}<span className="ao-status">{item.isActive ? text.activeStatus : text.completedStatus}</span></td>
               <td data-label={text.description}><p className="ao-description-preview">{item.descriptionPreview || text.noDescription}</p></td>
-              <td data-label={text.actions}><button type="button" className="ao-button" disabled={Boolean(detailLoading)} onClick={() => inspect(item.id)} aria-label={`${text.details}: ${item.organizationName}, ${item.studentName}`}><Eye size={16} aria-hidden="true" />{detailLoading === item.id ? text.loadingDetail : text.details}</button></td>
+              <td data-label={text.actions}><button type="button" className="ao-button ao-detail-button" disabled={detailLoading === item.id || loading} onClick={() => inspect(item.id)} aria-label={`${text.details}: ${item.organizationName}, ${item.studentName}`}>{detailLoading === item.id ? <LoaderCircle className="ao-detail-spinner" size={14} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}{text.details}</button></td>
             </tr>)}</tbody>
           </table>}
         </div>

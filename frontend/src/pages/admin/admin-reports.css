@@ -152,7 +152,7 @@
 .report-pagination { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 20px; font-size: 12px; color: var(--color-ink-muted); }
 .report-pagination > div { display: flex; align-items: center; gap: 12px; }
 .report-pagination button { display: grid; place-items: center; width: 44px; height: 44px; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 10px; }
-.report-state, .report-empty { display: grid; place-content: center; min-height: 240px; text-align: center; color: var(--color-ink-muted); line-height: 1.7; margin: 0; }
+.report-state, .report-empty { display: grid; place-content: center; min-height: 240px; text-align: center; color: var(--color-ink-muted); line-height: 1.7; margin: 0; }.report-spinner { color: var(--color-primary); animation: report-spin 1s linear infinite; } @keyframes report-spin { to { transform: rotate(360deg); } } @media (prefers-reduced-motion: reduce) { .report-spinner { animation: none; } }
 .report-alert { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; padding: 16px; border-left: 4px solid var(--color-accent); border-radius: 10px; background: var(--color-surface-muted); color: var(--color-primary); font-size: 13px; line-height: 1.7; }
 .report-alert > button:not(.report-button) { display: grid; place-items: center; min-width: 44px; min-height: 44px; background: transparent; border: 0; }
 .report-filter-form > .report-alert { grid-column: 1 / -1; margin: 0; }

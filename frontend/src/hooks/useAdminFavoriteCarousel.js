@@ -32,7 +32,8 @@ export function useAdminFavoriteCarousel(railRef, items, suspended) {
     if (!rail || items.length < 3) { cycle.current = 0; return; }
     const measure = () => {
       cycle.current = rail.children[1].offsetLeft - rail.children[0].offsetLeft;
-      rail.scrollLeft = cycle.current;
+      // The first render and the first Play action must begin at the real first card.
+      rail.scrollLeft = 0;
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -48,7 +49,8 @@ export function useAdminFavoriteCarousel(railRef, items, suspended) {
     let position = rail.scrollLeft;
     const tick = now => {
       if (previous !== undefined && !document.hidden && now > cooldown.current) {
-        position = wrapFavoritePosition(position + Math.min(now - previous, 40) * .025, cycle.current);
+        position += Math.min(now - previous, 40) * .025;
+        if (cycle.current > 0 && position >= cycle.current * 2) position = cycle.current;
         rail.scrollLeft = position;
       } else position = rail.scrollLeft;
       previous = now;
@@ -62,7 +64,9 @@ export function useAdminFavoriteCarousel(railRef, items, suspended) {
     const rail = railRef.current;
     if (!rail) return;
     cooldown.current = performance.now() + 4000;
-    if (items.length >= 3) rail.scrollLeft = wrapFavoritePosition(rail.scrollLeft, cycle.current);
+    // Keep manual navigation in the measured loop, but do not initialize the
+    // rail at the middle clone (that made the first card appear clipped).
+    if (items.length >= 3 && rail.scrollLeft >= cycle.current * 2) rail.scrollLeft = cycle.current;
     const card = rail.querySelector('article');
     rail.scrollBy({ left: direction * ((card?.offsetWidth || 320) + 20), behavior: reducedMotion ? 'auto' : 'smooth' });
   }
@@ -107,10 +111,10 @@ export function useAdminFavoriteCarousel(railRef, items, suspended) {
     onClickCapture: event => { if (suppressClick.current) { event.preventDefault(); event.stopPropagation(); suppressClick.current = false; } },
     onWheel: () => { cooldown.current = performance.now() + 4000; },
     onScroll: event => {
-      if (!focused && !drag.current && items.length >= 3) {
-        const rail = event.currentTarget;
-        const next = wrapFavoritePosition(rail.scrollLeft, cycle.current);
-        if (Math.abs(next - rail.scrollLeft) > 1) rail.scrollLeft = next;
+      // Native/manual scrolling should not be normalized to the middle clone.
+      // The animation loop performs the seamless reset only after two cycles.
+      if (!focused && !drag.current && items.length >= 3 && event.currentTarget.scrollLeft >= cycle.current * 2) {
+        event.currentTarget.scrollLeft = cycle.current;
       }
     },
     onKeyDown: event => {

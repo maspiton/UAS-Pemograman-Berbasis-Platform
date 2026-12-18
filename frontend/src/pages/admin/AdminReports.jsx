@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { CalendarDays, ChartColumn, ChevronDown, ChevronLeft, ChevronRight, Download, Filter, GraduationCap, Languages, ListChecks, PieChart, Printer, RotateCcw, Trophy, X } from 'lucide-react';
+import { CalendarDays, ChartColumn, ChevronDown, ChevronLeft, ChevronRight, Download, Filter, GraduationCap, Languages, ListChecks, PieChart, Printer, RotateCcw, Trophy, X, LoaderCircle } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext.jsx';
 import { adminReportService } from '../../services/adminReportService.js';
 import { reportCopy, reportCategory } from '../../utils/adminReportLanguage.js';
@@ -78,7 +78,7 @@ export default function AdminReports() {
       <label><span>{text.endDate}</span><div className="report-filter-control"><input ref={endDateRef} type="date" name="endDate" value={draft.endDate} onChange={update} min="1900-01-01" aria-invalid={dateError} aria-describedby={dateError ? 'report-date-error' : undefined} /><CalendarDays size={16} aria-hidden="true" /></div>{dateError && <span id="report-date-error" role="alert" className="report-field-error">{text.invalidDate}</span>}</label>
       <div className="report-filter-actions"><button className="report-button primary" type="submit" disabled={busy}><Filter size={16} />{text.apply}</button><button className="report-button" type="button" onClick={reset} disabled={busy}><RotateCcw size={16} />{text.reset}</button></div>
     </form><p className="report-applied"><strong>{text.active}:</strong> {filterDescription(filters, text, language)}</p></Panel>
-    {loading ? <div className="report-state" role="status">{text.loading}</div> : failed ? <div className="report-alert" role="alert"><span>{text.error}</span><button className="report-button" type="button" onClick={() => setRefresh(value => value + 1)}>{text.retry}</button></div> : <>
+    {loading ? <div className="report-state report-loading-state" role="status" aria-live="polite"><LoaderCircle className="report-spinner" size={30} aria-hidden="true" /><span>{text.loading}</span></div> : failed ? <div className="report-alert" role="alert"><span>{text.error}</span><button className="report-button" type="button" onClick={() => setRefresh(value => value + 1)}>{text.retry}</button></div> : <>
       <div className="report-chart-grid"><Panel title={text.categoryChart} icon={PieChart}><CategoryChart data={data.categories} text={text} language={language} /></Panel><Panel title={text.yearChart} icon={ChartColumn}><YearChart data={data.years} text={text} language={language} /></Panel></div>
       <div className="report-analysis-grid">
         <Panel title={text.programChart} icon={GraduationCap}><ProgramChart data={data.programs} text={text} language={language} /></Panel>

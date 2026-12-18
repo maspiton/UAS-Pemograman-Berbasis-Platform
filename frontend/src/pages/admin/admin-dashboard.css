@@ -1,5 +1,5 @@
 .admin-dashboard { min-height: 100svh; padding: clamp(1.5rem, 3vw, 3rem); color: var(--color-primary); }
-.admin-dashboard-notice { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; max-width: 1500px; margin: 0 auto 24px; color: var(--color-ink-muted); font-size: 14px; }
+.admin-dashboard-notice { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; max-width: 1500px; margin: 0 auto 24px; color: var(--color-ink-muted); font-size: 14px; }.admin-dashboard-spinner { color: var(--color-primary); animation: admin-dashboard-spin 1s linear infinite; } @keyframes admin-dashboard-spin { to { transform: rotate(360deg); } } @media (prefers-reduced-motion: reduce) { .admin-dashboard-spinner { animation: none; } }
 .admin-dashboard-notice button { min-height: 44px; padding: 8px 14px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-surface); color: var(--color-primary); font: inherit; }
 .admin-dashboard-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1.5rem; margin: 0 auto 2rem; max-width: 1500px; }
 .admin-eyebrow { margin: 0 0 .5rem; color: var(--color-ink-muted); font-size: .75rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }

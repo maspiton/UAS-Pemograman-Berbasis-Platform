@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../../services/api.js';
 import {
   Activity, Award, BadgeCheck, BarChart3, BookOpen, ChartNoAxesCombined,
-  CircleAlert, Clock3, FileCheck2, GraduationCap, Languages, UsersRound,
+  CircleAlert, Clock3, FileCheck2, GraduationCap, Languages, LoaderCircle, UsersRound,
 } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext.jsx';
 import { adminText } from '../../utils/adminNavigation.js';
@@ -108,7 +108,7 @@ export default function AdminDashboard({ user, data = null, onOpenVerification }
       <button type="button" onClick={toggleLanguage} className="admin-language-switcher" aria-label={text('Ganti bahasa ke Inggris', 'Switch language to Indonesian')}><Languages size={18} aria-hidden="true" /><span lang="id" className={language === 'id' ? 'is-active' : ''}>ID</span><span aria-hidden="true">/</span><span lang="en" className={language === 'en' ? 'is-active' : ''}>EN</span></button>
     </header>
 
-    {!available && <div className="admin-dashboard-notice" role={error ? 'alert' : 'status'}><p>{loading ? text('Memuat data dashboard...', 'Loading dashboard data...') : text('Data dashboard belum dapat dimuat.', 'Dashboard data could not be loaded.')}</p>{error && <button type="button" onClick={() => setRefresh(value => value + 1)}>{text('Coba lagi', 'Try again')}</button>}</div>}
+    {!available && <div className={`admin-dashboard-notice${loading ? ' admin-dashboard-loading' : ''}`} role={error ? 'alert' : 'status'} aria-live={loading ? 'polite' : undefined}>{loading && <LoaderCircle className="admin-dashboard-spinner" size={24} aria-hidden="true" />}<p>{loading ? text('Memuat data dashboard...', 'Loading dashboard data...') : text('Data dashboard belum dapat dimuat.', 'Dashboard data could not be loaded.')}</p>{error && <button type="button" onClick={() => setRefresh(value => value + 1)}>{text('Coba lagi', 'Try again')}</button>}</div>}
 
     <section className="admin-summary-grid" aria-label={text('Ringkasan data', 'Data summary')}>
       {summaryCards.map(card => { const Icon = card.icon; return <article className={`admin-summary-card ${card.tone}`} key={card.key}><div className="admin-card-icon"><Icon size={20} aria-hidden="true" /></div><div><p>{text(card.label, card.en)}</p><strong>{available ? dashboard.summary[card.key].toLocaleString(language === 'id' ? 'id-ID' : 'en-US') : '—'}</strong></div></article>; })}
