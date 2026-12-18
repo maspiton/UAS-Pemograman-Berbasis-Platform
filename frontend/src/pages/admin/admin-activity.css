@@ -106,7 +106,13 @@
 .activity-state { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 16px; min-height: 220px; text-align: center; color: var(--color-ink-muted); }.activity-spinner { color: var(--color-primary); animation: activity-spin 1s linear infinite; } @keyframes activity-spin { to { transform: rotate(360deg); } } @media (prefers-reduced-motion: reduce) { .activity-spinner { animation: none; } }
 .activity-alert { background: var(--color-surface-muted); border-left: 4px solid var(--color-accent); padding: 16px; border-radius: 10px; margin-bottom: 24px; color: var(--color-primary); display: flex; justify-content: space-between; align-items: center; gap: 16px; line-height: 1.7; }
 .activity-alert button { min-width: 44px; min-height: 44px; display: grid; place-items: center; background: transparent; border: 0; }
-.activity-dialog { width: min(880px, calc(100% - 32px)); max-height: calc(100svh - 48px); margin: auto; border: 1px solid var(--color-line); border-radius: 20px; background: var(--color-surface); color: var(--color-primary); padding: 32px; overflow-y: auto; }
+.activity-dialog { width: min(880px, calc(100% - 32px)); max-height: calc(100svh - 48px); margin: auto; border: 1px solid var(--color-line); border-radius: 20px; background: var(--color-surface); color: var(--color-primary); padding: 32px; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; }
+.activity-dialog > header { flex-shrink: 0; }
+.activity-dialog > .activity-alert,
+.activity-dialog > .activity-detail-grid,
+.activity-dialog > .activity-comparison,
+.activity-dialog > .activity-no-change { flex-shrink: 0; }
+.activity-dialog > .activity-comparison { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .activity-dialog::backdrop { background: rgba(30, 58, 138, 0.6); }
 .activity-dialog > header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 24px; border-bottom: 1px solid var(--color-line); }
 .activity-dialog h2 { margin: 4px 0 0; font-size: 24px; font-weight: 600; }

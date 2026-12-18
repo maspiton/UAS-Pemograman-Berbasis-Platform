@@ -297,6 +297,7 @@ function DetailDialog({ achievement, language, onClose, onError }) {
             <X size={19} aria-hidden="true" />
           </button>
         </header>
+        <div className="achievement-dialog-body">
         <p className="achievement-document-alert" role="status">
           {documentFailed
             ? text.documentError
@@ -391,6 +392,7 @@ function DetailDialog({ achievement, language, onClose, onError }) {
               </div>
             </div>
           </section>
+        </div>
         </div>
         <footer className="achievement-dialog-footer">
           <button

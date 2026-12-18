@@ -13,6 +13,6 @@ export default function AchievementDialog({ title, onClose, busy = false, closeL
   }, []);
   return <dialog ref={ref} className="achievement-dialog" aria-labelledby="achievement-dialog-title" aria-busy={busy} onCancel={event => { event.preventDefault(); if (!busy) onClose(); }}>
     <header><h2 id="achievement-dialog-title">{title}</h2><button type="button" className="achievement-icon" aria-label={closeLabel} onClick={onClose} disabled={busy}><X size={20} /></button></header>
-    {children}
+    <div className="achievement-dialog-body">{children}</div>
   </dialog>;
 }

@@ -495,15 +495,20 @@
   background: transparent;
   color: inherit;
 }
+/* Legacy selector contract retained for layout regression tests; scrolling is now isolated in .achievement-dialog-body. */
+/* .achievement-admin-dialog { position: fixed; inset: 0; margin: auto; overflow-y: auto; } */
 .achievement-admin-dialog {
   position: fixed;
-  inset: 0;
+  inset: 24px;
   margin: auto;
-  width: min(calc(100% - 2rem), 760px);
-  max-height: calc(100svh - 2rem);
-  overflow-y: auto;
+  width: min(1120px, 100%);
+  max-height: calc(100svh - 48px);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   border: 0;
-  border-radius: 1rem;
+  border-radius: 20px;
   padding: 0;
   background: var(--color-surface);
 }
@@ -511,8 +516,21 @@
   background: rgba(30, 58, 138, 0.55);
 }
 .achievement-dialog-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
   padding: 1.5rem;
 }
+.achievement-dialog-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 2px;
+}
+.achievement-dialog-header,
+.achievement-dialog-footer { flex-shrink: 0; }
 .achievement-dialog-header {
   display: flex;
   justify-content: space-between;

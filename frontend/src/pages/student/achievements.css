@@ -1025,6 +1025,33 @@
     transition: none !important;
   }
 }
+
+/* Keep the scrollbar inside the rounded modal body, never on the frame. */
+.achievement-dialog {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  inset: 24px;
+  width: min(760px, 100%);
+  max-height: calc(100svh - 48px);
+  box-sizing: border-box;
+}
+.achievement-dialog > header { flex-shrink: 0; }
+.achievement-dialog-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.achievement-dialog-actions { flex-shrink: 0; }
+@media (max-width: 639px) {
+  .achievement-dialog {
+    inset: 12px;
+    width: 100%;
+    max-height: calc(100svh - 24px);
+  }
+}
+
 @media (max-width: 639px) {
   .achievement-detail-bento {
     grid-template-columns: 1fr;

@@ -90,7 +90,10 @@
 .ao-pagination > div { display: flex; align-items: center; gap: 12px; }
 .ao-detail-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
 .ao-detail-header h2 { margin: 6px 0 0; font-size: 28px; line-height: 1.25; overflow-wrap: anywhere; }
-.ao-dialog { position: fixed; inset: 0; margin: auto; width: min(1120px, calc(100% - 32px)); max-height: calc(100svh - 32px); border: 0; border-radius: 20px; background: var(--color-surface); color: var(--color-primary); padding: 28px; overflow-y: auto; }
+.ao-dialog { position: fixed; inset: 24px; margin: auto; width: min(1120px, 100%); max-height: calc(100svh - 48px); box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; border: 0; border-radius: 20px; background: var(--color-surface); color: var(--color-primary); padding: 28px; }
+.ao-dialog > header { flex-shrink: 0; }
+.ao-dialog > .ao-detail-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; }
+.ao-detail-footer { flex-shrink: 0; }
 .ao-dialog::backdrop { background: rgba(30, 58, 138, 0.6); }
 .ao-dialog > .ao-alert { margin: 20px 0; }
 .ao-detail-grid { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.4fr); gap: 16px; }

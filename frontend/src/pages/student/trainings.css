@@ -768,3 +768,29 @@
     transition: none !important;
   }
 }
+
+.training-dialog {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  inset: 24px;
+  width: min(760px, 100%);
+  max-height: calc(100svh - 48px);
+  box-sizing: border-box;
+}
+.training-dialog > header { flex-shrink: 0; }
+.training-dialog-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.training-dialog-actions { flex-shrink: 0; }
+@media (max-width: 639px) {
+  .training-dialog {
+    inset: 12px;
+    width: 100%;
+    max-height: calc(100svh - 24px);
+  }
+}
+

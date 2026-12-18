@@ -44,11 +44,13 @@ function DetailDialog({ item, text, language, onClose, onError }) {
   useEffect(() => { const previous = document.activeElement; ref.current?.showModal(); const old = document.body.style.overflow; document.body.style.overflow = 'hidden'; return () => { ref.current?.close(); document.body.style.overflow = old; previous?.focus(); }; }, []);
   return <dialog ref={ref} className="admin-training-dialog" aria-labelledby="training-detail-title" onCancel={event => { event.preventDefault(); onClose(); }}>
     <div className="admin-training-dialog-shell"><header><div><p>{text.detail}</p><h2 id="training-detail-title">{item.name}</h2></div><button type="button" className="admin-training-close" onClick={onClose} aria-label={text.close}><X size={19} /></button></header>
+      <div className="admin-training-dialog-body">
       <p className="admin-training-alert" role="status">{text.opened}</p>
       <div className="admin-training-detail-bento"><section className="admin-training-detail-card dark"><h3><UsersRound size={18} />{text.identity}</h3><dl><div><dt>{text.student}</dt><dd>{item.studentName}</dd></div><div><dt>{text.nim}</dt><dd>{item.nim}</dd></div></dl></section>
       <section className="admin-training-detail-card"><h3><CalendarDays size={18} />{text.information}</h3><dl><div><dt>{text.activity}</dt><dd>{item.name}</dd></div><div><dt>{text.type}</dt><dd>{adminTrainingType(item.type, language)}</dd></div><div><dt>{text.organizer}</dt><dd>{item.organizer}</dd></div><div><dt>{text.date}</dt><dd>{formatDate(item.activityDate, language)}</dd></div></dl></section></div>
       {item.description && <section className="admin-training-detail-card"><h3>{text.descriptionLabel}</h3><p className="admin-training-description">{item.description}</p></section>}
       <section className="admin-training-detail-card"><h3><Award size={18} />{text.documents}</h3><Certificate file={item.certificate} text={text} onError={onError} /></section>
+      </div>
       <footer><button type="button" className="admin-training-secondary" onClick={onClose}>{text.close}</button></footer>
     </div></dialog>;
 }

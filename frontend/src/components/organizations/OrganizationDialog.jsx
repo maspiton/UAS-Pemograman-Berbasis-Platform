@@ -44,7 +44,7 @@ export default function OrganizationDialog({
           <X size={20} />
         </button>
       </header>
-      {children}
+      <div className="organization-dialog-body">{children}</div>
     </dialog>
   );
 }

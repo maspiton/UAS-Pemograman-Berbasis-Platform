@@ -25,6 +25,7 @@ export default function AdminOrganizationDetail({ item, text, language, onClose 
         <div><p className="ao-muted">{text.detail}</p><h2 id="ao-detail-title">{item.organizationName}</h2></div>
         <button type="button" className="ao-button ao-icon-button" onClick={onClose} aria-label={text.close} autoFocus><X size={20} aria-hidden="true" /></button>
       </header>
+      <div className="ao-detail-body">
       <p className="ao-alert" role="status">{text.opened}</p>
       <div className="ao-detail-grid">
         <section className="ao-card ao-student-card">
@@ -43,6 +44,7 @@ export default function AdminOrganizationDetail({ item, text, language, onClose 
         <section className="ao-card ao-period-card"><h3><CalendarDays size={20} aria-hidden="true" />{text.period}</h3><p>{organizationPeriod(item, language)}</p><span className="ao-status">{item.isActive ? text.activeStatus : text.completedStatus}</span></section>
         <section className="ao-card"><h3><FileText size={20} aria-hidden="true" />{text.description}</h3><p className="ao-full-description">{item.description || text.noDescription}</p></section>
         <section className="ao-card ao-document-card"><h3>{text.documentation}</h3><AdminOrganizationDocument file={item.documentation} text={text} /></section>
+      </div>
       </div>
       <footer className="ao-detail-footer"><button type="button" className="ao-button" onClick={onClose}>{text.close}</button></footer>
     </dialog>

@@ -709,3 +709,29 @@
     transition: none !important;
   }
 }
+
+.organization-dialog {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  inset: 24px;
+  width: min(720px, 100%);
+  max-height: calc(100svh - 48px);
+  box-sizing: border-box;
+}
+.organization-dialog > header { flex-shrink: 0; }
+.organization-dialog-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.organization-dialog-actions { flex-shrink: 0; }
+@media (max-width: 639px) {
+  .organization-dialog {
+    inset: 12px;
+    width: 100%;
+    max-height: calc(100svh - 24px);
+  }
+}
+

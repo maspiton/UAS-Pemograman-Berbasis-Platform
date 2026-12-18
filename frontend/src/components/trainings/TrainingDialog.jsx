@@ -38,7 +38,7 @@ export default function TrainingDialog({ title, busy, onClose, t, children }) {
           <X size={20} />
         </button>
       </header>
-      {children}
+      <div className="training-dialog-body">{children}</div>
     </dialog>
   );
 }
