@@ -93,7 +93,7 @@ export default function AdminActivity() {
               return <tr key={item.id}>
                 <td data-label={copy.userCol}><strong>{item.userName || '—'}</strong><span>{copy.roles[item.userRole] || item.userRole || '—'}</span></td>
                 <td data-label={copy.action}><span className={`activity-tag ${item.action}`}><Icon size={14} aria-hidden="true" />{activityActionLabel(copy, item.action, item.entityName, item)}</span></td>
-                <td data-label={copy.detail}>{activityActionLabel(copy, item.action, item.entityName, item)}{item.action !== 'login' && item.entityName ? `: ${item.entityName}` : ''}</td>
+                <td data-label={copy.detail}>{activityActionLabel(copy, item.action, item.entityName, item)}{item.action !== 'login' && (item.afterData?.name || item.beforeData?.name || item.entityName) ? `: ${item.afterData?.name || item.beforeData?.name || item.entityName}` : ''}</td>
                 <td data-label={copy.related}>{activityRelatedLabel(copy, item)}</td>
                 <td data-label={`${copy.time} (WIB)`}><time dateTime={item.occurredAt}>{formatActivityTime(item.occurredAt, language)}</time></td>
                 <td><div className="activity-row-actions"><button className="activity-detail-button activity-view-button" type="button" disabled={detailLoading === item.id || loading} onClick={() => openDetail(item)}>{copy.view}</button><button className="activity-detail-button activity-delete-button" type="button" disabled={deleting} onClick={() => { setDeleteError(false); setDeleteTarget(item); }}>{copy.remove}</button></div></td>

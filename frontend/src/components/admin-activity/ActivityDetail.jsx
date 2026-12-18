@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { formatActivityTime } from '../../utils/adminActivityDate.js';
-import { activityActionLabel } from '../../utils/adminActivityLanguage.js';
+import { activityActionLabel, activityContextLabel } from '../../utils/adminActivityLanguage.js';
 
 const FIELD_NAMES = {
   name: ['Nama prestasi', 'Achievement name'], category: ['Kategori', 'Category'],
@@ -45,7 +45,9 @@ export default function ActivityDetail({ item, copy, language, onClose }) {
       <div><dt>{copy.userCol}</dt><dd>{item.userName || '—'}<small>{copy.roles[item.userRole] || '—'}</small></dd></div>
       <div><dt>{copy.identifier}</dt><dd>{item.userIdentifier || '—'}<small>{copy.userId}: {item.userId || '—'}</small></dd></div>
       <div><dt>{copy.time} (WIB)</dt><dd><time dateTime={item.occurredAt}>{formatActivityTime(item.occurredAt, language, { dateStyle: 'full', timeStyle: 'short' })}</time><small>{item.occurredAt || '—'}</small></dd></div>
-      <div><dt>{copy.affected}</dt><dd>{item.entityName || '—'}<small>{item.entityId ? `ID ${item.entityId}` : '—'}</small></dd></div>
+      <div><dt>{activityContextLabel(copy, item)}</dt><dd>{item.action === 'login'
+        ? (item.userRole === 'admin' ? copy.actionLabels.adminPortal : item.userRole === 'mahasiswa' ? copy.actionLabels.studentPortal : '—')
+        : ((item.afterData?.name || item.beforeData?.name || item.entityName) || '—')}<small>{item.action === 'login' || !item.entityId ? '' : `ID ${item.entityId}`}</small></dd></div>
     </dl>
     {fields.length ? <div className="activity-comparison"><table><thead><tr><th>{copy.detail}</th><th>{copy.before}</th><th>{copy.after}</th></tr></thead>
       <tbody>{fields.map(key => <tr key={key} className={item.beforeData?.[key] !== item.afterData?.[key] ? 'is-changed' : ''}>

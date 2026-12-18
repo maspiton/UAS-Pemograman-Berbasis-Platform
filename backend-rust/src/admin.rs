@@ -335,7 +335,9 @@ async fn verify_achievement(
     } else {
         "reject"
     };
-    c.execute("INSERT INTO activity_logs(user_id,user_name,user_role,user_identifier,action,entity_id,entity_name,before_data,after_data) VALUES(?,?,'admin',?,?,?, ?,?,?)",params![u.0.id,get_text(&r,3),get_text(&r,4),action,id,name,json!({"status":old}).to_string(),json!({"status":status,"rejectionReason":reason}).to_string()]).await.map_err(|_|db_error())?;
+    let mut actor_query = c.query("SELECT name,email,role FROM users WHERE id=?", [u.0.id]).await.map_err(|_| db_error())?;
+    let actor = actor_query.next().await.map_err(|_| db_error())?.ok_or_else(db_error)?;
+    c.execute("INSERT INTO activity_logs(user_id,user_name,user_role,user_identifier,action,entity_id,entity_name,before_data,after_data) VALUES(?,?,?,?,?,?,?,?,?)",params![u.0.id,get_text(&actor,0),get_text(&actor,2),get_text(&actor,1),action,id,name,json!({"status":old}).to_string(),json!({"status":status,"rejectionReason":reason}).to_string()]).await.map_err(|_|db_error())?;
     Ok(Json(
         json!({"message":"Status prestasi berhasil diperbarui.","status":status}),
     ))
@@ -489,7 +491,7 @@ async fn activity(
     let counts = counts.next().await.map_err(|_| db_error())?;
     let summary = json!({"total":counts.as_ref().map(|r|get_i64(r,0)).unwrap_or(0),"login":counts.as_ref().map(|r|get_i64(r,1)).unwrap_or(0),"create":counts.as_ref().map(|r|get_i64(r,2)).unwrap_or(0),"changes":counts.as_ref().map(|r|get_i64(r,3)).unwrap_or(0),"decisions":counts.as_ref().map(|r|get_i64(r,4)).unwrap_or(0)});
     let (date_sql, date_values, _, _) = activity_time_filter(&f)?;
-    let activity_sql = format!("SELECT al.id,al.user_name,al.user_role,al.user_identifier,al.action,al.entity_id,al.entity_name,al.before_data,al.after_data,al.occurred_at,coalesce(u.name,al.user_name,''),coalesce(u.nim,al.user_identifier,''),coalesce(u.role,al.user_role,'') FROM activity_logs al LEFT JOIN users u ON u.id=al.user_id WHERE al.hidden_at IS NULL{date_sql} ORDER BY al.occurred_at DESC");
+    let activity_sql = format!("SELECT al.id,al.user_name,al.user_role,al.user_identifier,al.action,al.entity_id,al.entity_name,al.before_data,al.after_data,al.occurred_at,al.user_id,coalesce(u.name,al.user_name,''),coalesce(u.email,al.user_identifier,''),coalesce(u.role,al.user_role,'') FROM activity_logs al LEFT JOIN users u ON u.id=al.user_id WHERE al.hidden_at IS NULL{date_sql} ORDER BY al.occurred_at DESC");
     let mut q=c.query(&activity_sql, date_values).await.map_err(|_|db_error())?;
     let search = f
         .get("search")
@@ -506,9 +508,9 @@ async fn activity(
                 get_text(&r, 3),
                 action.clone(),
                 get_text(&r, 6),
-                get_text(&r, 10),
                 get_text(&r, 11),
                 get_text(&r, 12),
+                get_text(&r, 13),
                 r.get::<String>(7).unwrap_or_default(),
                 r.get::<String>(8).unwrap_or_default(),
             ]
@@ -522,7 +524,7 @@ async fn activity(
         {
             continue;
         }
-        all.push(json!({"id":get_i64(&r,0),"userName":get_text(&r,1),"userRole":get_text(&r,2),"userIdentifier":get_text(&r,3),"action":action,"entityId":get_i64(&r,5),"entityName":get_text(&r,6),"beforeData":json_text(r.get::<String>(7).ok()),"afterData":json_text(r.get::<String>(8).ok()),"occurredAt":occurred_at}))
+        all.push(json!({"id":get_i64(&r,0),"userId":get_i64(&r,10),"userName":get_text(&r,11),"userRole":get_text(&r,13),"userIdentifier":get_text(&r,12),"action":action,"entityId":get_i64(&r,5),"entityName":get_text(&r,6),"beforeData":json_text(r.get::<String>(7).ok()),"afterData":json_text(r.get::<String>(8).ok()),"occurredAt":occurred_at}))
     }
     let total = all.len();
     let (page, size, pages) = paging(&f, total);
@@ -536,14 +538,14 @@ async fn activity_detail(
     Path(id): Path<i64>,
 ) -> ApiResult {
     let c = s.connect().map_err(|_| db_error())?;
-    let mut q=c.query("SELECT id,user_name,user_role,user_identifier,action,entity_id,entity_name,before_data,after_data,occurred_at FROM activity_logs WHERE id=? AND hidden_at IS NULL",[id]).await.map_err(|_|db_error())?;
+    let mut q=c.query("SELECT al.id,al.user_id,coalesce(u.name,al.user_name,''),coalesce(u.role,al.user_role,''),coalesce(u.email,al.user_identifier,''),al.action,al.entity_id,al.entity_name,al.before_data,al.after_data,al.occurred_at FROM activity_logs al LEFT JOIN users u ON u.id=al.user_id WHERE al.id=? AND al.hidden_at IS NULL",[id]).await.map_err(|_|db_error())?;
     let r = q
         .next()
         .await
         .map_err(|_| db_error())?
         .ok_or_else(not_found)?;
     Ok(Json(
-        json!({"activity":{"id":get_i64(&r,0),"userName":get_text(&r,1),"userRole":get_text(&r,2),"userIdentifier":get_text(&r,3),"action":get_text(&r,4),"entityId":get_i64(&r,5),"entityName":get_text(&r,6),"beforeData":json_text(r.get::<String>(7).ok()),"afterData":json_text(r.get::<String>(8).ok()),"occurredAt":get_text(&r,9)}}),
+        json!({"activity":{"id":get_i64(&r,0),"userId":get_i64(&r,1),"userName":get_text(&r,2),"userRole":get_text(&r,3),"userIdentifier":get_text(&r,4),"action":get_text(&r,5),"entityId":get_i64(&r,6),"entityName":get_text(&r,7),"beforeData":json_text(r.get::<String>(8).ok()),"afterData":json_text(r.get::<String>(9).ok()),"occurredAt":get_text(&r,10)}}),
     ))
 }
 async fn activity_delete(

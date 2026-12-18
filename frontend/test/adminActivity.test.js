@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { activityCopy, activityActionKeys, activityActionLabel } from '../src/utils/adminActivityLanguage.js';
+import { activityCopy, activityActionKeys, activityActionLabel, activityContextLabel, activityRelatedLabel } from '../src/utils/adminActivityLanguage.js';
 import { formatActivityTime } from '../src/utils/adminActivityDate.js';
 import { adminActivityService } from '../src/services/adminActivityService.js';
 
@@ -24,6 +24,20 @@ test('login labels are contextual and entity types classify legacy creates', () 
   assert.equal(activityActionLabel(activityCopy.en, 'login', '', { userRole: 'student' }), 'Signed in to student portal');
   assert.doesNotMatch(activityActionLabel(activityCopy.id, 'login', '', { userRole: 'admin' }), /Login: Login/);
   assert.equal(activityActionLabel(activityCopy.id, 'create', 'Hackathon Nasional', { entityType: 'achievement' }), 'Tambah prestasi');
+});
+
+test('login detail uses portal context and preserves actor identity fields', () => {
+  const item = { action: 'login', userRole: 'admin', userId: 1, userIdentifier: 'admin@example.com' };
+  assert.equal(activityContextLabel(activityCopy.id, item), 'Akses portal');
+  assert.equal(activityContextLabel(activityCopy.en, item), 'Portal access');
+  assert.equal(activityRelatedLabel(activityCopy.id, item), 'Portal admin');
+  assert.equal(item.userId, 1);
+});
+
+test('achievement activity uses its recorded name as related data', () => {
+  const item = { action: 'create', entityName: 'Prestasi', afterData: { name: 'Balap Lari' } };
+  assert.equal(activityRelatedLabel(activityCopy.id, item), 'Balap Lari');
+  assert.equal(activityContextLabel(activityCopy.en, { ...item, action: 'verify' }), 'Affected achievement');
 });
 
 test('create labels use the activity entity context in both languages', () => {
