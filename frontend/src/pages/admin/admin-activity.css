@@ -40,7 +40,12 @@
 .activity-filters .activity-search { grid-column: span 2; }
 .activity-filters .activity-type { grid-column: span 2; }
 .activity-search > svg { position: absolute; left: 14px; bottom: 14px; color: var(--color-ink-muted); }
-.activity-filters input, .activity-filters select { width: 100%; min-height: 46px; padding: 10px 12px; border: 1px solid var(--color-line); border-radius: 10px; background: var(--color-surface); color: var(--color-primary); font: inherit; font-size: 14px; }
+.activity-filters input, .activity-filters select { width: 100%; min-height: 46px; padding: 10px 40px 10px 12px; border: 1px solid var(--color-line); border-radius: 10px; background: var(--color-surface); color: var(--color-primary); font: inherit; font-size: 14px; }
+.activity-filters select { appearance: none; cursor: pointer; }
+.activity-filter-control { position: relative; width: 100%; flex: 1 1 auto; min-width: 0; box-sizing: border-box; }
+.activity-filter-control > svg { pointer-events: none; position: absolute; top: 50%; right: 12px; transform: translateY(-50%); color: var(--color-ink-muted); }
+.activity-filters select { width: 100%; padding-right: 40px; }
+.activity-filters input::-webkit-calendar-picker-indicator { opacity: 0; cursor: pointer; }
 .activity-filters .activity-search input { padding-left: 42px; }
 .activity-filter-actions { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 12px; grid-column: span 2; }
 .activity-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 10px 16px; border: 1px solid var(--color-line); border-radius: 10px; background: var(--color-surface); color: var(--color-primary); font: inherit; font-weight: 600; }

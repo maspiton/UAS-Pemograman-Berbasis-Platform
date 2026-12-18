@@ -208,11 +208,16 @@
   min-height: 46px;
   border: 1px solid var(--color-line);
   border-radius: 10px;
-  padding: 10px 12px;
+  padding: 10px 40px 10px 12px;
   color: var(--color-primary);
   background: var(--color-surface);
   font: inherit;
 }
+.verification-toolbar select { appearance: none; cursor: pointer; }
+.verification-filter-control { position: relative; width: 100%; flex: 1 1 auto; min-width: 0; box-sizing: border-box; }
+.verification-filter-control > svg { pointer-events: none; position: absolute; top: 50%; right: 12px; transform: translateY(-50%); color: var(--color-ink-muted); }
+.verification-toolbar select { width: 100%; padding-right: 40px; }
+.verification-toolbar input::-webkit-calendar-picker-indicator { opacity: 0; cursor: pointer; }
 .verification-search > div {
   position: relative;
 }

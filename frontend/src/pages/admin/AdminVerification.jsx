@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  CalendarDays,
   CheckCheck,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Eye,
@@ -194,31 +196,40 @@ export default function AdminVerification() {
             </label>
             <label>
               <span>{text.category}</span>
-              <select value={category} onChange={change(setCategory)}>
-                <option value="">{text.all}</option>
-                {["Akademik", "Non-akademik", "Penelitian", "Kompetisi", "Organisasi", "Pelatihan", "Pengabdian masyarakat"]
-                  .map((item) => (
-                    <option key={item} value={item}>
-                      {achievementLabel(item, language)}
-                    </option>
-                  ))}
-              </select>
+              <div className="verification-filter-control">
+                <select value={category} onChange={change(setCategory)}>
+                  <option value="">{text.all}</option>
+                  {["Akademik", "Non-akademik", "Penelitian", "Kompetisi", "Organisasi", "Pelatihan", "Pengabdian masyarakat"]
+                    .map((item) => (
+                      <option key={item} value={item}>
+                        {achievementLabel(item, language)}
+                      </option>
+                    ))}
+                </select>
+                <ChevronDown size={16} aria-hidden="true" />
+              </div>
             </label>
             <label>
               <span>{text.from}</span>
-              <input type="date" value={from} onChange={change(setFrom)} />
+              <div className="verification-filter-control">
+                <input type="date" value={from} onChange={change(setFrom)} />
+                <CalendarDays size={16} aria-hidden="true" />
+              </div>
             </label>
             <label>
               <span>{text.to}</span>
-              <input
-                type="date"
-                value={to}
-                onChange={change(setTo)}
-                aria-invalid={invalidDates}
-                aria-describedby={
-                  invalidDates ? "verification-date-error" : undefined
-                }
-              />
+              <div className="verification-filter-control">
+                <input
+                  type="date"
+                  value={to}
+                  onChange={change(setTo)}
+                  aria-invalid={invalidDates}
+                  aria-describedby={
+                    invalidDates ? "verification-date-error" : undefined
+                  }
+                />
+                <CalendarDays size={16} aria-hidden="true" />
+              </div>
             </label>
           </div>
           <div className="verification-filter-status">

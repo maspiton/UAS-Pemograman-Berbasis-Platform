@@ -578,42 +578,48 @@ export default function AdminAchievements() {
               placeholder={text.search}
             />
           </label>
-          <label className="achievement-select achievement-select-chevron">
+          <label className="achievement-select">
             <span className="sr-only">{text.allPrograms}</span>
-            <select value={studyProgram} onChange={(event) => change(setStudyProgram)(event.target.value)}>
-              <option value="">{text.allPrograms}</option>
-              {programsForFaculty("Fakultas Sains dan Teknologi").map((item) => <option key={item} value={item}>{item}</option>)}
-            </select>
-            <ChevronDown size={16} aria-hidden="true" />
+            <div className="achievement-filter-control">
+              <select value={studyProgram} onChange={(event) => change(setStudyProgram)(event.target.value)}>
+                <option value="">{text.allPrograms}</option>
+                {programsForFaculty("Fakultas Sains dan Teknologi").map((item) => <option key={item} value={item}>{item}</option>)}
+              </select>
+              <ChevronDown size={16} aria-hidden="true" />
+            </div>
           </label>
-          <label className="achievement-select achievement-select-chevron">
+          <label className="achievement-select">
             <span className="sr-only">{text.category}</span>
-            <select
-              value={category}
-              onChange={(event) => change(setCategory)(event.target.value)}
-            >
-              <option value="">{text.allCategories}</option>
-              {data.categories?.map((item) => (
-                <option key={item} value={item}>
-                  {achievementLabel(item, language)}
-                </option>
-              ))}
-            </select>
-            <ChevronDown size={16} aria-hidden="true" />
+            <div className="achievement-filter-control">
+              <select
+                value={category}
+                onChange={(event) => change(setCategory)(event.target.value)}
+              >
+                <option value="">{text.allCategories}</option>
+                {data.categories?.map((item) => (
+                  <option key={item} value={item}>
+                    {achievementLabel(item, language)}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown size={16} aria-hidden="true" />
+            </div>
           </label>
           <YearPicker value={year} onChange={value => { setYear(value); setPage(1); }} allLabel={text.allYears} ariaLabel={text.year} />
           <label className="achievement-select">
             <span className="sr-only">
               {language === "en" ? "Sort achievements" : "Urutkan prestasi"}
             </span>
-            <select
-              value={sort}
-              onChange={(event) => change(setSort)(event.target.value)}
-            >
-              <option value="newest">{text.newest}</option>
-              <option value="oldest">{text.oldest}</option>
-            </select>
-            <ArrowDownUp size={16} aria-hidden="true" />
+            <div className="achievement-filter-control">
+              <select
+                value={sort}
+                onChange={(event) => change(setSort)(event.target.value)}
+              >
+                <option value="newest">{text.newest}</option>
+                <option value="oldest">{text.oldest}</option>
+              </select>
+              <ArrowDownUp size={16} aria-hidden="true" />
+            </div>
           </label>
         </div>
         <div className="achievement-table-wrap" aria-busy={loading}>

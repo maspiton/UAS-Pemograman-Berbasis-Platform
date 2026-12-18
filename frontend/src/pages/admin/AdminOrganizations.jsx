@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Activity, ChevronLeft, ChevronRight, Eye, Languages, Network, RotateCcw, Search, UsersRound, X } from 'lucide-react';
+import { Activity, ChevronDown, ChevronLeft, ChevronRight, Eye, Languages, Network, RotateCcw, Search, UsersRound, X } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext.jsx';
 import { adminOrganizationService } from '../../services/adminOrganizationService.js';
 import { adminOrganizationCopy, validMembershipYear } from '../../utils/adminOrganizationLanguage.js';
@@ -92,8 +92,8 @@ export default function AdminOrganizations() {
         <div className="ao-list-heading"><div><h2 id="ao-list-title">{text.list}</h2><p>{text.listHint}</p></div><span className="ao-read-only"><Eye size={17} aria-hidden="true" />{text.readOnly}</span></div>
         <div className="ao-toolbar">
           <label className="ao-search"><span>{text.search}</span><div><Search size={18} aria-hidden="true" /><input type="search" value={search} onChange={change(setSearch)} maxLength={180} placeholder={text.search} /></div></label>
-          <label><span>{text.position}</span><select value={position} onChange={change(setPosition)}><option value="">{text.allPositions}</option>{[...new Set([position, ...data.positions])].filter(Boolean).map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
-          <label><span>{text.periodFilter}</span><select value={period} onChange={change(setPeriod)}><option value="">{text.allPeriods}</option><option value="active">{text.activeStatus}</option><option value="completed">{text.completedStatus}</option></select></label>
+          <label><span>{text.position}</span><div className="ao-filter-control"><select value={position} onChange={change(setPosition)}><option value="">{text.allPositions}</option>{[...new Set([position, ...data.positions])].filter(Boolean).map((value) => <option key={value} value={value}>{value}</option>)}</select><ChevronDown size={16} aria-hidden="true" /></div></label>
+          <label><span>{text.periodFilter}</span><div className="ao-filter-control"><select value={period} onChange={change(setPeriod)}><option value="">{text.allPeriods}</option><option value="active">{text.activeStatus}</option><option value="completed">{text.completedStatus}</option></select><ChevronDown size={16} aria-hidden="true" /></div></label>
           <label><span>{text.year}</span><input value={year} inputMode="numeric" maxLength={4} onChange={change(setYear)} placeholder={text.yearHint} aria-invalid={invalidYear} aria-describedby={invalidYear ? 'ao-year-error' : 'ao-period-hint'} /></label>
         </div>
         {invalidYear && <p id="ao-year-error" className="ao-alert" role="alert">{text.yearError}</p>}

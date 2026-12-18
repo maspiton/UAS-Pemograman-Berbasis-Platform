@@ -219,16 +219,27 @@
 }
 .achievement-select {
   position: relative;
+  padding: 0;
+}
+.achievement-filter-control {
+  position: relative;
+  width: 100%;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 .achievement-select select {
+  width: 100%;
   appearance: none;
   cursor: pointer;
-  padding-right: 2rem;
+  padding: 0 2.5rem 0 0.8rem;
 }
-.achievement-select-chevron > svg {
+.achievement-filter-control > svg {
   pointer-events: none;
   position: absolute;
-  right: 0.8rem;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  color: var(--color-ink-muted);
 }
 .year-picker-trigger {
   display: flex;
@@ -241,7 +252,7 @@
 .year-picker-trigger svg:last-child {
   margin-left: auto;
 }
-.achievement-select > svg {
+.achievement-filter-control > svg {
   flex: 0 0 auto;
 }
 .achievement-table-wrap {

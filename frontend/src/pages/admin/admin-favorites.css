@@ -36,7 +36,10 @@
 .af-filters label { display: flex; flex-direction: column; gap: 8px; font-size: 13px; font-weight: 500; }
 .af-search { display: flex; align-items: center; border: 1px solid var(--color-line); border-radius: 10px; padding-left: 12px; gap: 8px; color: var(--af-muted); }
 .af-search svg { flex-shrink: 0; }
-.af-filters input, .af-filters select { height: 46px; width: 100%; color: var(--af-ink); background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 14px; }
+.af-filters input, .af-filters select { height: 46px; width: 100%; color: var(--af-ink); background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 10px; padding: 10px 40px 10px 12px; font: inherit; font-size: 14px; }
+.af-filter-control { position: relative; width: 100%; flex: 1 1 auto; min-width: 0; box-sizing: border-box; }
+.af-filters select { width: 100%; appearance: none; cursor: pointer; }
+.af-filter-control > svg { pointer-events: none; position: absolute; top: 50%; right: 12px; transform: translateY(-50%); color: var(--af-muted); }
 .af-search input { border: 0; background: transparent; padding-left: 0; }
 .af-search:focus-within { outline: 2px solid var(--color-primary); outline-offset: 3px; }
 .af-search input:focus-visible { outline: 0; }

@@ -11,7 +11,7 @@ export function reportValues(item, text, language) {
 
 export function filterDescription(filters, text, language) {
   return [filters.program || text.all, filters.category ? reportCategory(filters.category, language) : text.all,
-    filters.year || text.all, `${filters.startDate || text.all} – ${filters.endDate || text.all}`].join(' · ');
+    `${filters.startDate || text.all} – ${filters.endDate || text.all}`].join(' · ');
 }
 
 export async function exportReport(items, filters, text, language) {

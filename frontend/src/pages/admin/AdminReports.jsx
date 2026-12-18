@@ -1,18 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChartColumn, ChevronLeft, ChevronRight, Download, Filter, GraduationCap, Languages, ListChecks, PieChart, Printer, RotateCcw, Trophy, X } from 'lucide-react';
+import { CalendarDays, ChartColumn, ChevronDown, ChevronLeft, ChevronRight, Download, Filter, GraduationCap, Languages, ListChecks, PieChart, Printer, RotateCcw, Trophy, X } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext.jsx';
 import { adminReportService } from '../../services/adminReportService.js';
 import { reportCopy, reportCategory } from '../../utils/adminReportLanguage.js';
 import { exportReport, fillPrintWindow, filterDescription } from '../../utils/adminReportExport.js';
 import { CategoryChart, ProgramChart, YearChart } from '../../components/admin-reports/ReportCharts.jsx';
-import YearPicker from '../../components/common/YearPicker.jsx';
 import ReportTable from '../../components/admin-reports/ReportTable.jsx';
 import ReportSummary from '../../components/admin-reports/ReportSummary.jsx';
 import ReportRanking from '../../components/admin-reports/ReportRanking.jsx';
 import ReportRecap from '../../components/admin-reports/ReportRecap.jsx';
 import './admin-reports.css';
 
-const EMPTY_FILTERS = { program: '', category: '', year: '', startDate: '', endDate: '' };
+const EMPTY_FILTERS = { program: '', category: '', startDate: '', endDate: '' };
 const EMPTY_DATA = { items: [], summary: {}, students: 0, programCount: 0, categories: [], years: [], programs: [], ranking: [], options: { programs: [], categories: [], years: [] }, page: 1, pages: 1, total: 0 };
 
 function Panel({ title, icon: Icon, children, className = '', note }) {
@@ -74,10 +73,9 @@ export default function AdminReports() {
     <ReportSummary data={data} text={text} language={language} unavailable={loading || failed} />
     <p className="report-summary-note">{text.summaryNote}</p>
     <Panel title={text.filters} icon={Filter} className="report-filter-panel"><form onSubmit={apply} className="report-filter-form">
-      {[['program', text.program, data.options.programs], ['category', text.category, data.options.categories]].map(([name, label, options]) => <label key={name}><span>{label}</span><select name={name} value={draft[name]} onChange={update}><option value="">{text.all}</option>{options.map(value => <option key={value} value={value}>{name === 'category' ? reportCategory(value, language) : value}</option>)}</select></label>)}
-      <label><span>{text.year}</span><YearPicker value={draft.year} onChange={value => setDraft(current => ({ ...current, year: value }))} allLabel={text.all} ariaLabel={text.year} /></label>
-      <label><span>{text.startDate}</span><input type="date" name="startDate" value={draft.startDate} onChange={update} min="1900-01-01" /></label>
-      <label><span>{text.endDate}</span><input ref={endDateRef} type="date" name="endDate" value={draft.endDate} onChange={update} min="1900-01-01" aria-invalid={dateError} aria-describedby={dateError ? 'report-date-error' : undefined} />{dateError && <span id="report-date-error" role="alert" className="report-field-error">{text.invalidDate}</span>}</label>
+      {[['program', text.program, data.options.programs], ['category', text.category, data.options.categories]].map(([name, label, options]) => <label key={name}><span>{label}</span><div className="report-filter-control"><select name={name} value={draft[name]} onChange={update}><option value="">{text.all}</option>{options.map(value => <option key={value} value={value}>{name === 'category' ? reportCategory(value, language) : value}</option>)}</select><ChevronDown size={16} aria-hidden="true" /></div></label>)}
+      <label><span>{text.startDate}</span><div className="report-filter-control"><input type="date" name="startDate" value={draft.startDate} onChange={update} min="1900-01-01" /><CalendarDays size={16} aria-hidden="true" /></div></label>
+      <label><span>{text.endDate}</span><div className="report-filter-control"><input ref={endDateRef} type="date" name="endDate" value={draft.endDate} onChange={update} min="1900-01-01" aria-invalid={dateError} aria-describedby={dateError ? 'report-date-error' : undefined} /><CalendarDays size={16} aria-hidden="true" /></div>{dateError && <span id="report-date-error" role="alert" className="report-field-error">{text.invalidDate}</span>}</label>
       <div className="report-filter-actions"><button className="report-button primary" type="submit" disabled={busy}><Filter size={16} />{text.apply}</button><button className="report-button" type="button" onClick={reset} disabled={busy}><RotateCcw size={16} />{text.reset}</button></div>
     </form><p className="report-applied"><strong>{text.active}:</strong> {filterDescription(filters, text, language)}</p></Panel>
     {loading ? <div className="report-state" role="status">{text.loading}</div> : failed ? <div className="report-alert" role="alert"><span>{text.error}</span><button className="report-button" type="button" onClick={() => setRefresh(value => value + 1)}>{text.retry}</button></div> : <>

@@ -24,7 +24,7 @@ test('export rows preserve student IDs, user content and formula-like text as st
   assert.equal(values[1], item.nim);
   assert.equal(values[2], reportCopy.en.unknown);
   assert.equal(values[4], item.name);
-  assert.match(filterDescription({ program: 'Informatika', category: 'Seni', year: '2026' }, reportCopy.en, 'en'), /Informatika · Arts · 2026/);
+  assert.equal(filterDescription({ program: 'Informatika', category: 'Seni', year: '2026', startDate: '', endDate: '' }, reportCopy.en, 'en'), 'Informatika · Arts · All – All');
 });
 
 test('report service encodes filters and includes session credentials for all results', async () => {
