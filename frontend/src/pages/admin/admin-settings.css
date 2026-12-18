@@ -27,12 +27,11 @@
   border-color: var(--as-slate); color: var(--color-on-primary); }
 .as-language-switch { flex-shrink: 0; gap: 12px; font-weight: 400; color: var(--color-ink-muted); }
 .as-language-switch .active { color: var(--as-slate); font-weight: 700; }
-.as-bento { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-areas: 'account security' 'language system'; gap: var(--as-gap); }
+.as-bento { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-areas: 'account security' 'language language'; gap: var(--as-gap); }
 .admin-settings-card { border: 1px solid var(--color-line); border-radius: 24px; padding: var(--as-padding); background: var(--color-surface); }
 #admin-settings-account { grid-area: account; }
 #admin-settings-security { grid-area: security; }
 #admin-settings-language { grid-area: language; }
-#admin-settings-system { grid-area: system; }
 .as-slate { background: var(--as-slate); color: var(--color-on-primary); border-color: var(--as-slate); }
 .as-lime { background: var(--as-lime); border-color: var(--as-lime); color: var(--color-primary); }
 .as-card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
@@ -71,7 +70,7 @@
 .as-field-error { font-size: 13px; margin: 8px 0 0; padding: 8px 12px; border-left: 3px solid var(--as-slate); background: var(--color-accent); color: var(--as-slate); border-radius: 4px; }
 .as-language-options { border: 0; padding: 0; margin: 0; }
 .as-language-options legend { font-size: 13px; color: var(--color-ink-muted); margin-bottom: 12px; }
-.as-language-options > div { display: grid; gap: 8px; }
+.as-language-options > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .as-language-options label { position: relative; display: flex; gap: 12px; align-items: center; min-height: 52px; border: 1px solid var(--color-line); border-radius: 12px; padding: 10px 12px; cursor: pointer; transition: background .18s ease, border-color .18s ease; }
 .as-language-options label:hover { background: var(--color-surface-muted); }
 .as-language-options label.selected { background: var(--color-surface-muted); border-color: var(--color-primary); }
@@ -92,9 +91,8 @@
 .as-toggle[aria-checked='true']::before { background: var(--as-lime); border-color: var(--as-lime); }
 .as-toggle[aria-checked='true'] > span { transform: translateX(20px); background: var(--as-slate); }
 .as-toggle:disabled { opacity: .6; cursor: not-allowed; }
-.as-app-info { display: flex; flex-direction: column; justify-content: center; min-height: 148px; }
-.as-version { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 0 16px; font-size: 13px; color: var(--color-on-primary-muted); }
-.as-version strong { font-size: 13px; font-weight: 500; color: var(--as-lime); border: 1px solid var(--color-primary); background: var(--color-primary); padding: 4px 10px; border-radius: 8px; }
+.as-version { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; color: var(--color-ink-muted); font-size: 12px; }
+.as-version strong { font-size: 11px; font-weight: 600; color: var(--as-slate); border: 1px solid var(--color-line); background: var(--color-surface-muted); padding: 2px 7px; border-radius: 999px; }
 .as-alert { display: flex; align-items: flex-start; gap: 12px; padding: 16px; background: var(--color-surface-muted); border: 1px solid var(--color-accent); border-left: 4px solid var(--as-lime); border-radius: 12px; color: var(--as-slate); margin: 0; font-size: 13px; }
 .as-alert > svg { flex-shrink: 0; margin-top: 2px; }
 .as-page-alert { margin-top: 24px; align-items: center; }
@@ -119,10 +117,11 @@
 }
 @media (max-width: 767px) {
   .admin-settings-page { --as-padding: 24px; --as-gap: 16px; }
-  .as-bento { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'account' 'security' 'language' 'system'; }
+  .as-bento { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'account' 'security' 'language'; }
   .as-page-header { align-items: flex-start; gap: 16px; }
   .as-page-header h1 { font-size: 28px; }
   .as-page-header p { font-size: 13px; }
+  .as-language-options > div { grid-template-columns: 1fr; }
   .as-language-switch { padding: 10px 12px; gap: 8px; }
   .as-language-switch > svg { display: none; }
 }

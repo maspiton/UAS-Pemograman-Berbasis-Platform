@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, CircleAlert, Languages, LoaderCircle, LockKeyhole, RotateCcw, Save, Settings2, ShieldCheck, UserRound, X } from 'lucide-react';
+import { Check, CircleAlert, Languages, LoaderCircle, LockKeyhole, RotateCcw, Save, ShieldCheck, UserRound, X } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext.jsx';
 import LanguageSwitcher from '../../components/common/LanguageSwitcher.jsx';
 import AdminSettingsCard from '../../components/admin-settings/AdminSettingsCard.jsx';
@@ -83,12 +83,9 @@ export default function AdminSettings() {
           <fieldset className="as-language-options" disabled={busy}><legend>{t('preview')}</legend><div>{[['id', 'Bahasa Indonesia', 'ID'], ['en', 'English', 'EN']].map(([value, label, code]) => <label key={value} className={draft.language === value ? 'selected' : ''}><input type="radio" name="admin-language" value={value} checked={draft.language === value} onChange={() => update('language', value)} /><span className="as-language-code">{code}</span><span lang={value}>{label}</span>{draft.language === value && <Check size={17} aria-hidden="true" />}</label>)}</div></fieldset>
           <p className="as-help as-language-help">{t('languageHelp')}</p>
         </AdminSettingsCard>
-        <AdminSettingsCard id="admin-settings-system" title={t('system')} description={t('systemNote')} Icon={Settings2} tone="slate">
-          <div className="as-app-info"><div className="as-version"><span>{t('version')}</span><strong>v{version}</strong></div><p className="as-help">{t('scope')}</p></div>
-        </AdminSettingsCard>
       </div>
       {notice && <div className="as-alert as-page-alert" role={notice.error ? 'alert' : 'status'}>{notice.error ? <CircleAlert size={19} aria-hidden="true" /> : <Check size={19} aria-hidden="true" />}<span>{t(notice.key)}</span><button type="button" className="as-icon-button" aria-label={t('close')} onClick={() => setNotice(null)}><X size={18} /></button></div>}
-      <form className="as-save-bar" onSubmit={save} aria-busy={busy}><div><strong><span className={`as-status-dot${dirty ? ' unsaved' : ''}`} />{t(dirty ? 'unsaved' : 'savedNote')}</strong><p>{t('saveNote')}</p></div><div className="as-save-actions"><button className="as-button" type="button" onClick={reset} disabled={busy}><RotateCcw size={17} aria-hidden="true" />{t('reset')}</button><button className="as-button as-button-lime" type="submit" disabled={busy || !dirty}>{busy ? <LoaderCircle size={17} className="as-spinner" /> : <Save size={17} aria-hidden="true" />}{t(busy ? 'saving' : 'save')}</button></div></form>
+      <form className="as-save-bar" onSubmit={save} aria-busy={busy}><div><strong><span className={`as-status-dot${dirty ? ' unsaved' : ''}`} />{t(dirty ? 'unsaved' : 'savedNote')}</strong><p>{t('saveNote')}</p><span className="as-version"><span>{t('version')}</span><strong>v{version}</strong></span></div><div className="as-save-actions"><button className="as-button" type="button" onClick={reset} disabled={busy}><RotateCcw size={17} aria-hidden="true" />{t('reset')}</button><button className="as-button as-button-lime" type="submit" disabled={busy || !dirty}>{busy ? <LoaderCircle size={17} className="as-spinner" /> : <Save size={17} aria-hidden="true" />}{t(busy ? 'saving' : 'save')}</button></div></form>
     </>}
   </div>;
 }

@@ -19,7 +19,7 @@ test('avatar uses real account initials with a safe fallback', () => {
 });
 
 test('admin settings copy is available in both languages including password errors', () => {
-  for (const key of ['title', 'account', 'system', 'resetNote', 'passwordRules', 'currentPasswordIncorrect', 'passwordRateLimit', 'save']) {
+  for (const key of ['title', 'account', 'version', 'resetNote', 'passwordRules', 'currentPasswordIncorrect', 'passwordRateLimit', 'save']) {
     for (const language of ['id', 'en']) assert.notEqual(adminSettingsText(language, key), key);
   }
 });
