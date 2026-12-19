@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
   CalendarDays,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Eye,
@@ -26,7 +25,9 @@ import { organizationText } from "../../utils/organizationLanguage.js";
 import OrganizationDialog from "../../components/organizations/OrganizationDialog.jsx";
 import OrganizationForm from "../../components/organizations/OrganizationForm.jsx";
 import OrganizationDetail from "../../components/organizations/OrganizationDetail.jsx";
+import FilterSelect from '../../components/common/FilterSelect.jsx';
 import "./organizations.css";
+import "./search-bar-parity.css";
 
 const initialFilters = { search: "", period: "", page: 1 };
 const cardTones = ["dark", "lime", "light", "wide"];
@@ -209,8 +210,8 @@ export default function Organizations() {
         <div className="organization-filters">
           <div className="organization-search">
             <label htmlFor="organization-search">{t("Cari pengalaman")}</label>
-            <div>
-              <Search size={18} aria-hidden="true" />
+            <div className="organization-search-control">
+              <Search size={17} strokeWidth={1.7} aria-hidden="true" />
               <input
                 id="organization-search"
                 type="search"
@@ -224,21 +225,7 @@ export default function Organizations() {
             <label htmlFor="organization-period">
               {t("Periode keanggotaan")}
             </label>
-            <div className="organization-select-control"><select
-              id="organization-period"
-              value={filters.period}
-              onChange={(event) =>
-                setFilters((current) => ({
-                  ...current,
-                  period: event.target.value,
-                  page: 1,
-                }))
-              }
-            >
-              <option value="">{t("Semua periode")}</option>
-              <option value="active">{t("Aktif")}</option>
-              <option value="completed">{t("Selesai")}</option>
-            </select><ChevronDown size={16} aria-hidden="true" /></div>
+            <FilterSelect className="organization-select-control" value={filters.period} onChange={value => setFilters(current => ({ ...current, period: value, page: 1 }))} ariaLabel={t("Periode keanggotaan")} options={[{ value: "", label: t("Semua periode") }, { value: "active", label: t("Aktif") }, { value: "completed", label: t("Selesai") }]} />
           </div>
         </div>
         {loading ? (

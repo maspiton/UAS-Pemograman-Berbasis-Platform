@@ -208,18 +208,24 @@
   padding: 0 13px;
   color: var(--color-ink-muted);
 }
-.favorite-select-control { position: relative; width: 100%; flex: 1 1 auto; min-width: 0; box-sizing: border-box; }
+.favorite-filter-label { display: block; border: 0; border-radius: 0; padding: 0; background: transparent; box-shadow: none; }
+.favorite-select-control { position: relative; width: 100%; flex: 1 1 auto; min-width: 0; box-sizing: border-box; border: 0; border-radius: 0; background: transparent; padding: 0; box-shadow: none; }
 .favorite-select-control select { appearance: none; padding-right: 2.5rem; }
+.favorite-select-control:hover, .favorite-select-control:focus-within { border: 0; box-shadow: none; }
 .favorite-select-control > svg { position: absolute; top: 50%; right: 12px; transform: translateY(-50%); pointer-events: none; color: var(--color-ink-muted); }
 .favorites-filters label {
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
-.favorites-filters label:hover:not(:has(:disabled)) {
+.favorites-filters label:not(.favorite-filter-label):hover:not(:has(:disabled)) {
   border-color: var(--color-primary);
 }
-.favorites-filters label:focus-within {
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 72%, transparent);
+.favorites-filters label:not(.favorite-filter-label):focus-within {
+  border-color: var(--color-line);
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+  box-shadow: none;
+  position: relative;
+  z-index: 1;
 }
 .favorites-filters input,
 .favorites-filters select {
@@ -235,6 +241,13 @@
 .favorites-filters input:focus-visible,
 .favorites-filters select:focus-visible {
   outline: none;
+}
+.favorites-filters .favorite-filter-label {
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
 }
 .favorites-rail {
   position: relative;

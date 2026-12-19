@@ -207,35 +207,16 @@
   flex: 1 1 auto;
   min-width: 0;
   box-sizing: border-box;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+  box-shadow: none;
 }
 .training-select-control select {
   appearance: none;
   width: 100%;
   padding-right: 2.5rem;
-}
-.training-filters .training-search > div,
-.training-filters .training-select-control {
-  border: 1px solid var(--color-line);
-  border-radius: 8px;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-.training-filters .training-search > div:hover:not(:has(:disabled)),
-.training-filters .training-select-control:hover:not(:has(:disabled)) {
-  border-color: var(--color-primary);
-}
-.training-filters .training-search > div:focus-within,
-.training-filters .training-select-control:focus-within {
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 72%, transparent);
-}
-.training-filters .training-search input,
-.training-filters .training-select-control select {
-  border: 0;
-  outline: none;
-}
-.training-filters .training-search input:focus-visible,
-.training-filters .training-select-control select:focus-visible {
-  outline: none;
 }
 .training-select-control > svg {
   position: absolute;
@@ -262,18 +243,6 @@
 }
 .training-field textarea {
   resize: vertical;
-}
-.training-search > div {
-  position: relative;
-}
-.training-search svg {
-  position: absolute;
-  left: 12px;
-  top: 13px;
-  color: var(--color-ink-muted);
-}
-.training-search input:not([type="file"]) {
-  padding-left: 38px;
 }
 .training-search input::placeholder {
   color: var(--color-ink-subtle);

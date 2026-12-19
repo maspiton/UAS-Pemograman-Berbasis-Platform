@@ -3,7 +3,6 @@ import {
   BookOpen,
   CalendarClock,
   CheckCheck,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Languages,
@@ -21,7 +20,9 @@ import TrainingDialog from "../../components/trainings/TrainingDialog.jsx";
 import TrainingForm from "../../components/trainings/TrainingForm.jsx";
 import TrainingDetail from "../../components/trainings/TrainingDetail.jsx";
 import YearPicker from "../../components/common/YearPicker.jsx";
+import FilterSelect from "../../components/common/FilterSelect.jsx";
 import "./trainings.css";
+import "./search-bar-parity.css";
 
 const initialFilters = { search: "", type: "", year: "", page: 1 };
 const summaryCards = [
@@ -113,12 +114,8 @@ export default function Trainings() {
     setDialogError("");
     setDialog({ mode: "form", item: emptyTraining });
   }
-  function filter(event) {
-    setFilters((current) => ({
-      ...current,
-      [event.target.name]: event.target.value,
-      page: 1,
-    }));
+  function filter(name, value) {
+    setFilters((current) => ({ ...current, [name]: value, page: 1 }));
   }
   function reset() {
     setSearch("");
@@ -258,8 +255,8 @@ export default function Trainings() {
         <div className="training-filters">
           <div className="training-field training-search">
             <label htmlFor="training-search">{t("Cari kegiatan")}</label>
-            <div>
-              <Search size={18} aria-hidden="true" />
+            <div className="training-search-control">
+              <Search size={17} strokeWidth={1.7} aria-hidden="true" />
               <input
                 id="training-search"
                 type="search"
@@ -286,19 +283,7 @@ export default function Trainings() {
           ].map(({ name, label, all, values }) => (
             <div className="training-field" key={name}>
               <label htmlFor={`training-filter-${name}`}>{t(label)}</label>
-              {name === "year" ? <YearPicker id="training-filter-year" value={filters.year} onChange={value => setFilters(current => ({ ...current, year: value, page: 1 }))} allLabel={t(all)} ariaLabel={t(label)} /> : <div className="training-select-control"><select
-                id={`training-filter-${name}`}
-                name={name}
-                value={filters[name]}
-                onChange={filter}
-              >
-                <option value="">{t(all)}</option>
-                {values.map((value) => (
-                  <option key={value} value={value}>
-                    {t(value)}
-                  </option>
-                ))}
-              </select><ChevronDown size={16} aria-hidden="true" /></div>}
+              {name === "year" ? <YearPicker id="training-filter-year" value={filters.year} onChange={value => setFilters(current => ({ ...current, year: value, page: 1 }))} allLabel={t(all)} ariaLabel={t(label)} /> : <FilterSelect className="training-select-control" value={filters[name]} onChange={value => filter(name, value)} ariaLabel={t(label)} options={[{ value: "", label: t(all) }, ...values.map(value => ({ value, label: t(value) }))]} />}
             </div>
           ))}
         </div>

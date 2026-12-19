@@ -1,0 +1,83 @@
+/* Shared search-control styling, scoped to the four student filter rows. */
+.training-search-control,
+.organization-search-control,
+.achievement-search-control,
+.notification-search-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  position: relative;
+  overflow: visible;
+  box-sizing: border-box;
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+  padding: 0 13px;
+  background: var(--color-surface);
+  color: var(--color-ink-muted);
+  font: inherit;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.training-search-control:hover:not(:has(:disabled)),
+.organization-search-control:hover:not(:has(:disabled)),
+.achievement-search-control:hover:not(:has(:disabled)),
+.notification-search-control:hover:not(:has(:disabled)) {
+  border-color: var(--color-primary);
+}
+.training-search-control:focus-within,
+.organization-search-control:focus-within,
+.achievement-search-control:focus-within,
+.notification-search-control:focus-within {
+  border-color: var(--color-line);
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+  box-shadow: none;
+  z-index: 1;
+}
+.training-search-control > svg,
+.organization-search-control > svg,
+.achievement-search-control > svg,
+.notification-search-control > svg {
+  position: static;
+  flex: 0 0 auto;
+  color: var(--color-ink-muted);
+}
+.training-search-control > input,
+.organization-search-control > input,
+.achievement-search-control > input,
+.notification-search-control > input {
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--color-primary);
+  caret-color: var(--color-primary);
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: normal;
+  letter-spacing: normal;
+  outline: none !important;
+  box-shadow: none !important;
+}
+.training-search-control > input::placeholder,
+.organization-search-control > input::placeholder,
+.achievement-search-control > input::placeholder,
+.notification-search-control > input::placeholder {
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: normal;
+  letter-spacing: normal;
+  color: inherit;
+  opacity: .54;
+}

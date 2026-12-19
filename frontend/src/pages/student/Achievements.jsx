@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, Languages, LoaderCircle, Plus, Search, Trophy, X, XCircle } from 'lucide-react';
+import { Languages, LoaderCircle, Plus, Search, Trophy, X, XCircle } from 'lucide-react';
 import AchievementTable from '../../components/achievements/AchievementTable.jsx';
 import AchievementPagination from '../../components/achievements/AchievementPagination.jsx';
 import { achievementSummaryCards } from '../../components/achievements/achievementSummaryCards.js';
@@ -12,7 +12,9 @@ import AchievementDialog from '../../components/achievements/AchievementDialog.j
 import AchievementForm from '../../components/achievements/AchievementForm.jsx';
 import AchievementDetail from '../../components/achievements/AchievementDetail.jsx';
 import YearPicker from '../../components/common/YearPicker.jsx';
+import FilterSelect from '../../components/common/FilterSelect.jsx';
 import './achievements.css';
+import './search-bar-parity.css';
 
 const initialFilters = { search: '', category: '', year: '', status: '', page: 1, pageSize: 8 };
 
@@ -44,7 +46,7 @@ export default function Achievements() {
     return () => { active = false; };
   }, [filters, reload]);
   useEffect(() => () => { requestRef.current += 1; }, []);
-  function filter(event) { setFilters(current => ({ ...current, [event.target.name]: event.target.value, page: 1 })); }
+  function filter(name, value) { setFilters(current => ({ ...current, [name]: value, page: 1 })); }
   function reset() { setSearch(''); setFilters(initialFilters); }
   function close() { if (!busy) { requestRef.current += 1; setDialog(null); setDetailLoading(false); setDialogError(''); } }
   async function open(item, mode) {
@@ -81,8 +83,8 @@ export default function Achievements() {
     {notice && <div className="achievement-notice" role={notice.error ? 'alert' : 'status'}><span>{t(notice.message)}</span><button type="button" className="achievement-icon" aria-label={t('Hapus notifikasi')} onClick={() => setNotice(null)}><X size={18} /></button></div>}
     <section className="achievement-list" aria-labelledby="achievement-list-title" aria-busy={loading}>
       <div className="achievement-list-heading"><div><h2 id="achievement-list-title">{t('Daftar prestasi')}</h2><p>{t('Kelola data dan bukti pencapaian Anda.')} <span>{data?.total ?? 0} {t('prestasi')}</span></p></div><button type="button" className="achievement-button achievement-primary" onClick={() => { setNotice(null); setDialog({ mode: 'form', achievement: emptyAchievement }); }}><Plus size={18} />{t('Tambah Prestasi')}</button></div>
-      <div className="achievement-filters"><div className="achievement-search"><label htmlFor="achievement-search">{t('Cari prestasi')}</label><div><Search size={18} aria-hidden="true" /><input id="achievement-search" value={search} onChange={event => setSearch(event.target.value)} placeholder={t('Nama prestasi atau kegiatan...')} maxLength={180} type="search" /></div></div>
-        {[{ name: 'category', label: 'Kategori', all: 'Semua kategori', values: achievementCategories }, { name: 'year', label: 'Tahun', all: 'Semua tahun', values: data?.years || [] }, { name: 'status', label: 'Status', all: 'Semua status', values: ['Pending', 'Verified', 'Rejected'] }].map(({ name, label, all, values }) => <div className="achievement-field" key={name}><label htmlFor={`filter-${name}`}>{t(label)}</label>{name === 'year' ? <YearPicker id="filter-year" value={filters.year} onChange={value => setFilters(current => ({ ...current, year: value, page: 1 }))} allLabel={t(all)} ariaLabel={t(label)} /> : <div className="achievement-select-control"><select id={`filter-${name}`} name={name} value={filters[name]} onChange={filter}><option value="">{t(all)}</option>{values.map(value => <option key={value} value={value}>{t(value)}</option>)}</select><ChevronDown size={16} aria-hidden="true" /></div>}</div>)}
+      <div className="achievement-filters"><div className="achievement-search"><label htmlFor="achievement-search">{t('Cari prestasi')}</label><div className="achievement-search-control"><Search size={17} strokeWidth={1.7} aria-hidden="true" /><input id="achievement-search" value={search} onChange={event => setSearch(event.target.value)} placeholder={t('Nama prestasi atau kegiatan...')} maxLength={180} type="search" /></div></div>
+        {[{ name: 'category', label: 'Kategori', all: 'Semua kategori', values: achievementCategories }, { name: 'year', label: 'Tahun', all: 'Semua tahun', values: data?.years || [] }, { name: 'status', label: 'Status', all: 'Semua status', values: ['Pending', 'Verified', 'Rejected'] }].map(({ name, label, all, values }) => <div className="achievement-field" key={name}><label htmlFor={`filter-${name}`}>{t(label)}</label>{name === 'year' ? <YearPicker id="filter-year" value={filters.year} onChange={value => setFilters(current => ({ ...current, year: value, page: 1 }))} allLabel={t(all)} ariaLabel={t(label)} /> : <FilterSelect className="achievement-select-control" value={filters[name]} onChange={value => filter(name, value)} ariaLabel={t(label)} options={[{ value: '', label: t(all) }, ...values.map(value => ({ value, label: t(value) }))]} />}</div>)}
       </div>
       {filtered && <div className="achievement-active-filters"><span>{t('Filter aktif')}</span><button type="button" className="achievement-button" onClick={reset}><X size={16} />{t('Reset filter')}</button></div>}
       {loading ? <div className="achievement-empty" role="status"><LoaderCircle className="achievement-spinner" size={28} /><p>{t('Memuat prestasi...')}</p></div>

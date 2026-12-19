@@ -1,4 +1,5 @@
-import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import FilterSelect from '../common/FilterSelect.jsx';
 import { achievementPageNumbers } from '../../utils/studentAchievements.js';
 
 export default function AchievementPagination({ data, onPage, onPageSize, t }) {
@@ -10,9 +11,7 @@ export default function AchievementPagination({ data, onPage, onPageSize, t }) {
     <footer className="achievement-pagination">
       <div className="achievement-page-size">
         <label htmlFor="achievement-page-size">{t('Baris per halaman')}</label>
-        <div className="achievement-page-size-control"><select id="achievement-page-size" value={pageSize} onChange={event => onPageSize(Number(event.target.value))}>
-          {[8, 16, 24].map(size => <option key={size} value={size}>{size}</option>)}
-        </select><ChevronDown size={16} aria-hidden="true" /></div>
+        <FilterSelect className="achievement-page-size-control" value={String(pageSize)} onChange={value => onPageSize(Number(value))} ariaLabel={t('Baris per halaman')} placement="top" options={[8, 16, 24].map(size => ({ value: String(size), label: String(size) }))} />
         <p role="status">{t('Menampilkan')} {start}–{end} {t('dari')} {total} {t('prestasi')}</p>
       </div>
       <nav aria-label={t('Navigasi halaman prestasi')}>

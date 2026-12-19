@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Heart,
@@ -17,6 +16,7 @@ import LanguageSwitcher from '../../components/common/LanguageSwitcher.jsx';
 import { api } from "../../services/api.js";
 import { useFavoriteCarousel } from "../../hooks/useFavoriteCarousel.js";
 import { ALL_PROGRAMS } from "../../utils/academicPrograms.js";
+import FilterSelect from '../../components/common/FilterSelect.jsx';
 import "./favorites.css";
 
 function initials(name = "") {
@@ -248,23 +248,11 @@ export default function Favorites() {
               )}
             />
           </label>
-          <label>
+          <label className="favorite-filter-label">
             <span className="sr-only">
               {t("Filter program studi", "Filter study program")}
             </span>
-            <div className="favorite-select-control"><select
-              value={studyProgram}
-              onChange={(event) => setStudyProgram(event.target.value)}
-            >
-              <option value="">
-                {t("Semua program studi", "All study programs")}
-              </option>
-              {ALL_PROGRAMS.map((program) => (
-                <option value={program} key={program}>
-                  {program}
-                </option>
-              ))}
-            </select><ChevronDown size={16} aria-hidden="true" /></div>
+            <FilterSelect className="favorite-select-control" value={studyProgram} onChange={setStudyProgram} ariaLabel={t("Filter program studi", "Filter study program")} options={[{ value: "", label: t("Semua program studi", "All study programs") }, ...ALL_PROGRAMS.map((program) => ({ value: program, label: program }))]} />
           </label>
         </div>
         {loadError ? (

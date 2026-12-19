@@ -38,27 +38,16 @@
 .notification-notice > svg { flex-shrink: 0; }
 .notification-notice .notification-icon-button { margin-left: auto; background: transparent; }
 .notification-icon-button { width: 44px; padding: 0; border-color: transparent; }
-.notification-panel { overflow: hidden; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-surface); }
+.notification-panel { overflow: visible; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-surface); }
 .notification-panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 24px 24px 0; }
 .notification-panel-heading h2 { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -.5px; }
 .notification-panel-heading p { margin: 8px 0 0; color: var(--color-ink-muted); font-size: 13px; line-height: 1.7; }
-.notification-select-control { position: relative; width: 100%; flex: 1 1 auto; min-width: 0; box-sizing: border-box; }
+.notification-select-control { position: relative; width: 100%; flex: 1 1 auto; min-width: 0; box-sizing: border-box; border: 0; border-radius: 0; background: transparent; padding: 0; box-shadow: none; }
 .notification-select-control select { appearance: none; width: 100%; padding-right: 2.5rem; }
 .notification-select-control > svg { position: absolute; top: 50%; right: 12px; transform: translateY(-50%); pointer-events: none; color: var(--color-ink-muted); }
 .notification-filters { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.15fr) minmax(0, .85fr); gap: 16px; padding: 24px; }
 .notification-filters label { min-width: 0; display: flex; flex-direction: column; gap: 8px; font-size: 13px; font-weight: 500; }
-.notification-filters input, .notification-filters select { width: 100%; min-height: 44px; border: 1px solid var(--color-line); border-radius: 8px; padding: 10px 12px; background: var(--color-surface); color: var(--color-primary); font: inherit; font-size: 14px; font-weight: 400; }
-.notification-search > div { position: relative; }
-.notification-search svg { position: absolute; top: 13px; left: 12px; color: var(--color-ink-muted); }
-.notification-search input {
-  padding-left: 38px;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 400;
-  line-height: inherit;
-  letter-spacing: normal;
-  color: var(--color-primary);
-}
+.notification-filters input, .notification-filters select { width: 100%; min-height: 44px; border: 0; border-radius: 0; padding: 10px 12px; background: transparent; color: var(--color-primary); font: inherit; font-size: 14px; font-weight: 400; outline: none; box-shadow: none; }
 .notification-search input::placeholder {
   font: inherit;
   font-size: 14px;
@@ -68,28 +57,12 @@
   color: var(--color-ink-muted);
   opacity: 1;
 }
-.notification-search > div,
 .notification-select-control {
-  border: 1px solid var(--color-line);
-  border-radius: 8px;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-.notification-search > div:hover:not(:has(:disabled)),
-.notification-select-control:hover:not(:has(:disabled)) {
-  border-color: var(--color-primary);
-}
-.notification-search > div:focus-within,
-.notification-select-control:focus-within {
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 72%, transparent);
-}
-.notification-search input,
-.notification-select-control select {
   border: 0;
-}
-.notification-search input:focus-visible,
-.notification-select-control select:focus-visible {
-  outline: none;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+  box-shadow: none;
 }
 .notification-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--color-line-soft); }
 .notification-item + .notification-item { border-top: 1px solid var(--color-line-soft); }
