@@ -231,14 +231,10 @@ npm run build --prefix frontend
 
 | Nama | NIM |
 |---|---|
-| _(isi nama anggota 1)_ | _(isi NIM)_ |
-| _(isi nama anggota 2)_ | _(isi NIM)_ |
-| _(isi nama anggota 3)_ | _(isi NIM)_ |
+| _(Muhammad Rayhanza Barraq)_ | _(12409011050140)_ |
+| _(Muhammad Nurrizky)_ | _(12409011050114)_ |
 
-- **Mata Kuliah:** _(isi nama mata kuliah)_
-- **Dosen Pengampu:** _(isi nama dosen pengampu)_
-- **Program Studi:** _(isi program studi)_
-- **Fakultas:** Fakultas Sains dan Teknologi, UIN Syarif Hidayatullah Jakarta
+- **Mata Kuliah:** _(Pemograman Berbasis Platform)_
 
 ### Catatan Keamanan
 
