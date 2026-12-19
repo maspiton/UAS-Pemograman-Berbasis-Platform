@@ -1,8 +1,0 @@
-# Template konfigurasi SMTP untuk fitur Lupa Password.
-# Salin nilai berikut ke environment deployment Anda (jangan isi credential di file ini).
-SMTP_HOST = "smtp.example.com"
-SMTP_PORT = "587"
-SMTP_USER = "akun-pengirim@example.com"
-SMTP_PASS = "ganti-dengan-password-atau-app-password"
-SMTP_FROM = "Student Portfolio <akun-pengirim@example.com>"
-FRONTEND_URL = "http://localhost:5173"
