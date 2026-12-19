@@ -84,7 +84,7 @@ export default function useAuth() {
       if (page === "forgot")
         setStatus({
           success: true,
-          message: (await authApi("forgot-password", values)).message,
+          message: (await authApi("forgot-password", { ...values, role })).message,
         });
       if (page === "reset") {
         await authApi("reset-password", {

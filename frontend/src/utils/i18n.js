@@ -61,6 +61,7 @@ export const english = {
   'Konfirmasi kata sandi': 'Confirm password',
   'Ketik ulang kata sandi Anda': 'Re-enter your password',
   'Ingat saya': 'Remember me',
+  'Lupa Password?': 'Forgot password?',
   'Memproses...': 'Processing...',
   'Masuk sebagai Admin': 'Sign in as Admin',
   'Masuk sebagai Mahasiswa': 'Sign in as Student',

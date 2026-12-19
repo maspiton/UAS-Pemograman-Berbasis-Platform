@@ -11,7 +11,18 @@ use tower_http::cors::{Any, CorsLayer};
 
 #[tokio::main]
 async fn main() {
-    dotenvy::dotenv().ok();
+    // Support running from either the repository root or backend-rust/. The
+    // manifest-relative path is stable regardless of the process working dir.
+    // Credentials remain runtime configuration and are never hard-coded here.
+    let _ = dotenvy::dotenv();
+    let _ = dotenvy::from_path(concat!(env!("CARGO_MANIFEST_DIR"), "/.env"));
+    eprintln!(
+        "[config] SMTP variables present: HOST={}, PORT={}, USER={}, PASS={}",
+        std::env::var_os("SMTP_HOST").is_some(),
+        std::env::var_os("SMTP_PORT").is_some(),
+        std::env::var_os("SMTP_USER").is_some(),
+        std::env::var_os("SMTP_PASS").is_some(),
+    );
     let url = std::env::var("TURSO_DATABASE_URL").unwrap_or_else(|_| "file:portfolio.db".into());
     let database = db::connect(&url, std::env::var("TURSO_AUTH_TOKEN").ok().as_deref())
         .await
