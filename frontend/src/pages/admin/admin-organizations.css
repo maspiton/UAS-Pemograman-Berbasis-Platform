@@ -51,6 +51,8 @@
 .ao-toolbar { display: grid; grid-template-columns: minmax(220px, 1.5fr) repeat(3, minmax(150px, 1fr)); gap: 12px; padding: 24px 0 12px; }
 .ao-toolbar label { display: flex; min-width: 0; flex-direction: column; gap: 8px; color: var(--color-ink-muted); font-size: 13px; font-weight: 500; }
 .ao-toolbar input, .ao-toolbar select { width: 100%; min-height: 46px; border: 1px solid var(--color-line); border-radius: 10px; background: var(--color-surface); color: var(--color-primary); padding: 10px 40px 10px 12px; font: inherit; font-size: 14px; }
+.ao-toolbar .filter-select { z-index: 4; }
+.ao-toolbar .year-picker { z-index: 4; }
 .ao-filter-control { position: relative; width: 100%; flex: 1 1 auto; min-width: 0; box-sizing: border-box; }
 .ao-toolbar select { appearance: none; cursor: pointer; padding-right: 40px; }
 .ao-filter-control > svg { pointer-events: none; position: absolute; top: 50%; right: 12px; transform: translateY(-50%); color: var(--color-ink-muted); }

@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CalendarDays,
   CheckCheck,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Eye,
@@ -25,6 +24,7 @@ import {
   verificationCopy,
 } from "../../utils/verificationLanguage.js";
 import VerificationReview from "../../components/verification/VerificationReview.jsx";
+import FilterSelect from "../../components/common/FilterSelect.jsx";
 import VerificationSummary from "../../components/verification/VerificationSummary.jsx";
 import "./admin-verification.css";
 
@@ -187,18 +187,7 @@ export default function AdminVerification() {
             </label>
             <label>
               <span>{text.category}</span>
-              <div className="verification-filter-control">
-                <select value={category} onChange={change(setCategory)}>
-                  <option value="">{text.all}</option>
-                  {["Akademik", "Non-akademik", "Penelitian", "Kompetisi", "Organisasi", "Pelatihan", "Pengabdian masyarakat"]
-                    .map((item) => (
-                      <option key={item} value={item}>
-                        {achievementLabel(item, language)}
-                      </option>
-                    ))}
-                </select>
-                <ChevronDown size={16} aria-hidden="true" />
-              </div>
+              <FilterSelect value={category} onChange={value => { setCategory(value); setPage(1); }} ariaLabel={text.category} options={[{ value: '', label: text.all }, ...["Akademik", "Non-akademik", "Penelitian", "Kompetisi", "Organisasi", "Pelatihan", "Pengabdian masyarakat"].map(item => ({ value: item, label: achievementLabel(item, language) }))]} />
             </label>
             <label>
               <span>{text.from}</span>

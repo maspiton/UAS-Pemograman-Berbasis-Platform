@@ -52,6 +52,15 @@ fn normalized_activity_date(value: Option<&String>) -> Option<String> {
     }
     Some(value.to_string())
 }
+fn verification_date_bounds(f: &HashMap<String, String>) -> Result<(Option<String>, Option<String>), (StatusCode, Json<Value>)> {
+    let parse = |name: &str| -> Result<Option<NaiveDate>, (StatusCode, Json<Value>)> {
+        f.get(name).filter(|v| !v.trim().is_empty()).map(|v| NaiveDate::parse_from_str(v, "%Y-%m-%d").map_err(|_| bad(&format!("{name} harus berformat YYYY-MM-DD.")))).transpose()
+    };
+    let from = parse("from")?;
+    let to = parse("to")?;
+    if let (Some(from), Some(to)) = (from, to) { if from > to { return Err(bad("to harus sama atau setelah from.")); } }
+    Ok((from.map(|d| (d - Duration::days(1)).format("%Y-%m-%d 17:00:00").to_string()), to.map(|d| (d + Duration::days(1)).format("%Y-%m-%d 17:00:00").to_string())))
+}
 fn activity_date_filter(f: &HashMap<String, String>, names: &[&str]) -> Option<String> {
     names
         .iter()
@@ -239,6 +248,7 @@ async fn verification(
 ) -> ApiResult {
     let c = s.connect().map_err(|_| db_error())?;
     let mut q = c.query("SELECT a.id,a.name,a.category,a.level,a.organizer,a.activity_date,a.award,a.description,a.certificate,a.photos,u.name,coalesce(u.nim,''),a.created_at,a.status FROM student_achievements a LEFT JOIN users u ON u.id=a.user_id WHERE a.status='Pending' ORDER BY a.created_at DESC",()).await.map_err(|_|db_error())?;
+    let (wib_from, wib_to) = verification_date_bounds(&f)?;
     let mut counts = c.query("SELECT COUNT(*),SUM(status='Pending'),SUM(status IN ('Verified','Rejected')),SUM(status='Verified'),SUM(status='Rejected') FROM student_achievements",()).await.map_err(|_|db_error())?;
     let counts = counts.next().await.map_err(|_| db_error())?;
     let summary = json!({"total":counts.as_ref().map(|r|get_i64(r,0)).unwrap_or(0),"pending":counts.as_ref().map(|r|get_i64(r,1)).unwrap_or(0),"reviewed":counts.as_ref().map(|r|get_i64(r,2)).unwrap_or(0),"verified":counts.as_ref().map(|r|get_i64(r,3)).unwrap_or(0),"rejected":counts.as_ref().map(|r|get_i64(r,4)).unwrap_or(0)});
@@ -247,13 +257,14 @@ async fn verification(
         let name = get_text(&r, 1);
         let cat = get_text(&r, 2);
         let date = get_text(&r, 5);
+        let submitted = get_text(&r, 12);
         let term = f.get("search").cloned().unwrap_or_default().to_lowercase();
         if !format!("{} {} {}", name, get_text(&r, 10), get_text(&r, 11))
             .to_lowercase()
             .contains(&term)
             || active_filter(f.get("category")).is_some_and(|v| v != cat)
-            || active_filter(f.get("from")).is_some_and(|v| date.as_str() < v)
-            || active_filter(f.get("to")).is_some_and(|v| date.as_str() > v)
+            || wib_from.as_ref().is_some_and(|v| submitted.as_str() < v.as_str())
+            || wib_to.as_ref().is_some_and(|v| submitted.as_str() >= v.as_str())
         {
             continue;
         }

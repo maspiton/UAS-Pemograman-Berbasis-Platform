@@ -28,8 +28,8 @@ const labels = {
     search: "Cari prestasi, mahasiswa, atau NIM",
     category: "Kategori",
     all: "Semua kategori",
-    from: "Diajukan sejak (UTC)",
-    to: "Diajukan hingga (UTC)",
+    from: "Diajukan sejak (WIB)",
+    to: "Diajukan hingga (WIB)",
     achievement: "Prestasi",
     student: "Mahasiswa",
     nim: "NIM",
@@ -113,8 +113,8 @@ const labels = {
     search: "Search achievement, student, or student ID",
     category: "Category",
     all: "All categories",
-    from: "Submitted from (UTC)",
-    to: "Submitted until (UTC)",
+    from: "Submitted from (WIB)",
+    to: "Submitted until (WIB)",
     achievement: "Achievement",
     student: "Student",
     nim: "Student ID",
@@ -184,7 +184,8 @@ export function submissionDate(value, language) {
       year: "numeric",
       hour: "2-digit",
       minute: "2-digit",
-      timeZone: "UTC",
-    }).format(date) + " UTC"
+      timeZone: "Asia/Jakarta",
+      hourCycle: "h23",
+    }).format(date) + " WIB"
   );
 }

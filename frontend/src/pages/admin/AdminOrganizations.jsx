@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Activity, ChevronDown, ChevronLeft, ChevronRight, Eye, Languages, LoaderCircle, Network, RotateCcw, Search, UsersRound, X } from 'lucide-react';
+import { Activity, ChevronLeft, ChevronRight, Eye, Languages, LoaderCircle, Network, RotateCcw, Search, UsersRound, X } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext.jsx';
 import LanguageSwitcher from '../../components/common/LanguageSwitcher.jsx';
 import { adminOrganizationService } from '../../services/adminOrganizationService.js';
 import { adminOrganizationCopy, validMembershipYear } from '../../utils/adminOrganizationLanguage.js';
 import { achievementRange } from '../../utils/adminAchievements.js';
+import FilterSelect from '../../components/common/FilterSelect.jsx';
+import YearPicker from '../../components/common/YearPicker.jsx';
 import { organizationPeriod } from '../../utils/studentOrganizations.js';
 import AdminOrganizationDetail from '../../components/admin-organizations/AdminOrganizationDetail.jsx';
 import './admin-organizations.css';
@@ -93,9 +95,9 @@ export default function AdminOrganizations() {
         <div className="ao-list-heading"><div><h2 id="ao-list-title">{text.list}</h2><p>{text.listHint}</p></div><span className="ao-read-only"><Eye size={17} aria-hidden="true" />{text.readOnly}</span></div>
         <div className="ao-toolbar">
           <label className="ao-search"><span>{text.search}</span><div><Search size={18} aria-hidden="true" /><input type="search" value={search} onChange={change(setSearch)} maxLength={180} placeholder={text.search} /></div></label>
-          <label><span>{text.position}</span><div className="ao-filter-control"><select value={position} onChange={change(setPosition)}><option value="">{text.allPositions}</option>{[...new Set([position, ...data.positions])].filter(Boolean).map((value) => <option key={value} value={value}>{value}</option>)}</select><ChevronDown size={16} aria-hidden="true" /></div></label>
-          <label><span>{text.periodFilter}</span><div className="ao-filter-control"><select value={period} onChange={change(setPeriod)}><option value="">{text.allPeriods}</option><option value="active">{text.activeStatus}</option><option value="completed">{text.completedStatus}</option></select><ChevronDown size={16} aria-hidden="true" /></div></label>
-          <label><span>{text.year}</span><input value={year} inputMode="numeric" maxLength={4} onChange={change(setYear)} placeholder={text.yearHint} aria-invalid={invalidYear} aria-describedby={invalidYear ? 'ao-year-error' : 'ao-period-hint'} /></label>
+          <label><span>{text.position}</span><FilterSelect value={position} onChange={value => { setPosition(value); setPage(1); }} ariaLabel={text.position} options={[{ value: '', label: text.allPositions }, ...[...new Set([position, ...data.positions])].filter(Boolean).map(value => ({ value, label: value }))]} /></label>
+          <label><span>{text.periodFilter}</span><FilterSelect value={period} onChange={value => { setPeriod(value); setPage(1); }} ariaLabel={text.periodFilter} options={[{ value: '', label: text.allPeriods }, { value: 'active', label: text.activeStatus }, { value: 'completed', label: text.completedStatus }]} /></label>
+          <label><span>{text.year}</span><YearPicker value={year} onChange={value => { setYear(value); setPage(1); }} allLabel={text.allYears || text.allPeriods.replace('status', 'tahun')} ariaLabel={text.year} /></label>
         </div>
         {invalidYear && <p id="ao-year-error" className="ao-alert" role="alert">{text.yearError}</p>}
         <div className="ao-filter-row"><p id="ao-period-hint" className="ao-muted">{text.periodHint}</p><div className="ao-actions">{hasFilters && <button type="button" className="ao-text-button" onClick={resetFilters}>{text.reset}</button>}<button type="button" className="ao-text-button" disabled={loading || invalidYear} onClick={() => setRefresh((value) => value + 1)}><RotateCcw size={15} aria-hidden="true" />{text.refresh}</button></div></div>

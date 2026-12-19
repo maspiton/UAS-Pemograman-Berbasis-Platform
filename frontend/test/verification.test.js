@@ -21,10 +21,10 @@ test("rejection requires nonblank reason within the server limit", () => {
   assert.equal(validRejectionReason("Sertifikat belum sesuai."), true);
   assert.equal(validRejectionReason("a".repeat(3001)), false);
 });
-test("submission dates are localized and explicitly UTC", () => {
+test("submission dates are localized and explicitly WIB", () => {
   assert.match(
     submissionDate("2026-12-03T10:30:00Z", "en"),
-    /3 Dec 2026.*10:30 UTC/,
+    /3 Dec 2026.*17:30 WIB/,
   );
   assert.equal(submissionDate("", "id"), "—");
   assert.equal(submissionDate("invalid", "en"), "—");

@@ -56,6 +56,12 @@
 .report-filter-control > svg { pointer-events: none; position: absolute; top: 50%; right: 12px; transform: translateY(-50%); color: var(--color-ink-muted); }
 .report-filter-form select { width: 100%; padding-right: 40px; }
 .report-filter-form input::-webkit-calendar-picker-indicator { opacity: 0; cursor: pointer; }
+.report-filter-form input[type="date"] { position: relative; cursor: pointer; }
+.report-filter-form input[type="date"]::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
+.report-filter-form input[type="date"]::-webkit-datetime-edit-day-field:focus,
+.report-filter-form input[type="date"]::-webkit-datetime-edit-month-field:focus,
+.report-filter-form input[type="date"]::-webkit-datetime-edit-year-field:focus { background: transparent !important; background-color: transparent !important; color: var(--color-primary) !important; -webkit-text-fill-color: currentColor !important; outline: none !important; }
+.report-filter-form .filter-select { z-index: 4; }
 .report-filter-form input:focus,
 .report-filter-form select:focus,
 .report-filter-form .year-picker-trigger:focus,

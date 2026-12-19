@@ -41,7 +41,7 @@
 .af-filters select { width: 100%; appearance: none; cursor: pointer; }
 .af-filter-control > svg { pointer-events: none; position: absolute; top: 50%; right: 12px; transform: translateY(-50%); color: var(--af-muted); }
 .af-search input { border: 0; background: transparent; padding-left: 0; }
-.af-search:focus-within { outline: 2px solid var(--color-primary); outline-offset: 3px; }
+.af-search:focus-within { outline: 2px solid var(--color-accent); outline-offset: 3px; }
 .af-search input:focus-visible { outline: 0; }
 .af-library-meta { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding-block: 20px; color: var(--af-muted); font-size: 12px; line-height: 1.7; }
 .af-library-meta > span { flex-shrink: 0; font-weight: 600; color: var(--af-ink); }

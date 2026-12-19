@@ -28,6 +28,7 @@ import {
   attachmentBlob,
 } from "../../utils/adminAchievements.js";
 import YearPicker from "../../components/common/YearPicker.jsx";
+import FilterSelect from '../../components/common/FilterSelect.jsx';
 import "./admin-achievements.css";
 
 const PAGE_SIZE = 8;
@@ -569,49 +570,10 @@ export default function AdminAchievements() {
               placeholder={text.search}
             />
           </label>
-          <label className="achievement-select">
-            <span className="sr-only">{text.allPrograms}</span>
-            <div className="achievement-filter-control">
-              <select value={studyProgram} onChange={(event) => change(setStudyProgram)(event.target.value)}>
-                <option value="">{text.allPrograms}</option>
-                {mergePrograms(data.items?.map(item => item.study_program || item.studyProgram)).map((item) => <option key={item} value={item}>{item}</option>)}
-              </select>
-              <ChevronDown size={16} aria-hidden="true" />
-            </div>
-          </label>
-          <label className="achievement-select">
-            <span className="sr-only">{text.category}</span>
-            <div className="achievement-filter-control">
-              <select
-                value={category}
-                onChange={(event) => change(setCategory)(event.target.value)}
-              >
-                <option value="">{text.allCategories}</option>
-                {data.categories?.map((item) => (
-                  <option key={item} value={item}>
-                    {achievementLabel(item, language)}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown size={16} aria-hidden="true" />
-            </div>
-          </label>
+          <label className="achievement-select"><span className="sr-only">{text.allPrograms}</span><FilterSelect value={studyProgram} onChange={change(setStudyProgram)} ariaLabel={text.allPrograms} options={[{ value: '', label: text.allPrograms }, ...mergePrograms(data.items?.map(item => item.study_program || item.studyProgram)).map(item => ({ value: item, label: item }))]} /></label>
+          <label className="achievement-select"><span className="sr-only">{text.category}</span><FilterSelect value={category} onChange={change(setCategory)} ariaLabel={text.category} options={[{ value: '', label: text.allCategories }, ...(data.categories || []).map(item => ({ value: item, label: achievementLabel(item, language) }))]} /></label>
           <YearPicker value={year} onChange={value => { setYear(value); setPage(1); }} allLabel={text.allYears} ariaLabel={text.year} />
-          <label className="achievement-select">
-            <span className="sr-only">
-              {language === "en" ? "Sort achievements" : "Urutkan prestasi"}
-            </span>
-            <div className="achievement-filter-control">
-              <select
-                value={sort}
-                onChange={(event) => change(setSort)(event.target.value)}
-              >
-                <option value="newest">{text.newest}</option>
-                <option value="oldest">{text.oldest}</option>
-              </select>
-              <ArrowDownUp size={16} aria-hidden="true" />
-            </div>
-          </label>
+          <label className="achievement-select"><span className="sr-only">{language === "en" ? "Sort achievements" : "Urutkan prestasi"}</span><FilterSelect value={sort} onChange={change(setSort)} ariaLabel={language === "en" ? "Sort achievements" : "Urutkan prestasi"} options={[{ value: 'newest', label: text.newest }, { value: 'oldest', label: text.oldest }]} /></label>
         </div>
         <div className="achievement-table-wrap" aria-busy={loading}>
           {loading ? (
