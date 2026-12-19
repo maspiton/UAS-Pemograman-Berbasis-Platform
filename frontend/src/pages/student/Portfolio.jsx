@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import QRCode from "qrcode";
 import {
   Download,
@@ -13,6 +13,8 @@ import {
   UsersRound,
   Award,
   BookOpenCheck,
+  Check,
+  Copy,
 } from "lucide-react";
 import { jsPDF } from "jspdf";
 import { useLanguage } from "../../contexts/LanguageContext.jsx";
@@ -68,6 +70,8 @@ export default function Portfolio({ sharedNim }) {
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState("");
   const [qr, setQr] = useState("");
+  const [copyState, setCopyState] = useState("");
+  const copyTimer = useRef(null);
   const t = (id, en) => (language === "en" ? en : id);
   useEffect(() => {
     let active = true;
@@ -105,6 +109,37 @@ export default function Portfolio({ sharedNim }) {
       .then(setQr)
       .catch(() => {});
   }, [portfolioUrl]);
+  useEffect(() => () => clearTimeout(copyTimer.current), []);
+  async function copyPortfolioLink() {
+    if (!portfolioUrl) return;
+    let copied = false;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(portfolioUrl);
+        copied = true;
+      }
+    } catch {
+      copied = false;
+    }
+    if (!copied) {
+      const textarea = document.createElement("textarea");
+      textarea.value = portfolioUrl;
+      textarea.setAttribute("readonly", "");
+      textarea.style.position = "fixed";
+      textarea.style.left = "-9999px";
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        copied = document.execCommand("copy");
+      } catch {
+        copied = false;
+      }
+      textarea.remove();
+    }
+    clearTimeout(copyTimer.current);
+    setCopyState(copied ? "copied" : "failed");
+    copyTimer.current = setTimeout(() => setCopyState(""), 2000);
+  }
   const summary = useMemo(
     () => [
       {
@@ -401,10 +436,38 @@ export default function Portfolio({ sharedNim }) {
             />
             <p className="portfolio-muted">
               {t(
-                "Gunakan QR Code untuk mengakses halaman portofolio ini.",
-                "Use the QR Code to access this portfolio page.",
+                "Gunakan QR Code atau salin link untuk mengakses halaman portofolio ini.",
+                "Use the QR Code or copy the link to access this portfolio page.",
               )}
             </p>
+            <div className="portfolio-link-row">
+              <input
+                type="text"
+                readOnly
+                value={portfolioUrl}
+                aria-label={t("Link portofolio", "Portfolio link")}
+                onFocus={(event) => event.target.select()}
+              />
+              <button
+                type="button"
+                className={`portfolio-button portfolio-copy-button${copyState === "copied" ? " is-copied" : ""}`}
+                onClick={copyPortfolioLink}
+                disabled={!portfolioUrl}
+              >
+                {copyState === "copied" ? <Check size={17} /> : <Copy size={17} />}
+                {copyState === "copied"
+                  ? t("Tersalin", "Copied")
+                  : t("Salin Link", "Copy Link")}
+              </button>
+            </div>
+            {copyState === "failed" && (
+              <p className="portfolio-copy-feedback" role="status">
+                {t(
+                  "Penyalinan gagal. Silakan pilih dan salin link secara manual.",
+                  "Copy failed. Select and copy the link manually.",
+                )}
+              </p>
+            )}
             <div className="portfolio-action-buttons">
               <button
                 type="button"

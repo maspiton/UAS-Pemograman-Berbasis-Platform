@@ -321,6 +321,74 @@
   gap: 10px;
   margin-top: 20px;
 }
+.portfolio-link-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+  margin-top: 16px;
+}
+.portfolio-link-row input {
+  min-width: 0;
+  flex: 1;
+  height: 44px;
+  box-sizing: border-box;
+  border: 1px solid var(--color-line);
+  border-radius: 9px;
+  padding: 10px 12px;
+  background: var(--color-surface);
+  color: var(--color-primary);
+  font: inherit;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.portfolio-link-row:hover input,
+.portfolio-link-row:focus-within input {
+  border-color: var(--color-primary);
+}
+.portfolio-link-row:focus-within input {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 72%, transparent);
+}
+.portfolio-link-row input:focus-visible {
+  outline: none;
+}
+.portfolio-copy-button {
+  flex-shrink: 0;
+  border: 1px solid var(--color-primary);
+  background: var(--color-surface);
+  color: var(--color-primary);
+}
+.portfolio-copy-button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-surface) 88%, var(--color-primary));
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  box-shadow: 0 3px 10px rgba(30, 58, 138, 0.12);
+  transform: translateY(-1px);
+}
+.portfolio-copy-button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.portfolio-copy-button:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow: none;
+}
+.portfolio-copy-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.portfolio-copy-button.is-copied {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+.portfolio-copy-feedback {
+  margin: 7px 0 0;
+  color: var(--color-ink-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
 .portfolio-button {
   border: 0;
   border-radius: 9px;
@@ -481,6 +549,13 @@
     margin-inline: 0;
     margin-top: 22px;
   }
+  .portfolio-link-row {
+    flex-wrap: wrap;
+  }
+  .portfolio-link-row input,
+  .portfolio-copy-button {
+    width: 100%;
+  }
   .portfolio-action-buttons {
     flex-direction: column;
   }
@@ -554,7 +629,13 @@
 }
 
 @media print {
+  html:has(.portfolio-page),
   body:has(.portfolio-page) {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    min-height: 0 !important;
+    height: auto !important;
+    box-shadow: none !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
@@ -570,6 +651,18 @@
     max-width: none !important;
     margin: 0 !important;
     padding: 0 !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    min-height: 0 !important;
+    height: auto !important;
+    box-shadow: none !important;
+  }
+  body:has(.portfolio-page) > #root > div {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    min-height: 0 !important;
+    height: auto !important;
+    box-shadow: none !important;
   }
   .portfolio-page {
     width: 100%;
@@ -589,10 +682,11 @@
     display: none !important;
   }
   .portfolio-profile {
-    grid-template-columns: auto 1fr auto;
-    gap: 14px;
-    padding: 14px 16px;
-    margin-bottom: 10px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 10px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
     border-radius: 10px;
     color: var(--color-on-primary);
     background: var(--color-primary);
@@ -614,13 +708,19 @@
     line-height: 1.35;
   }
   .portfolio-contact {
-    gap: 3px;
+    grid-column: auto;
+    grid-row: auto;
+    gap: 2px;
+    padding-top: 0;
+    border-top: 0;
+    text-align: right;
     font-size: 10px;
+    min-width: 0;
   }
   .portfolio-summary {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
-    margin-bottom: 12px;
+    gap: 6px;
+    margin-bottom: 8px;
     break-inside: avoid;
     page-break-inside: avoid;
   }
@@ -630,8 +730,8 @@
   .portfolio-summary-card.white {
     min-height: 0;
     box-sizing: border-box;
-    padding: 10px;
-    gap: 5px;
+    padding: 8px;
+    gap: 4px;
     border: 1px solid var(--color-line);
     border-radius: 8px;
     color: var(--color-primary);
@@ -651,19 +751,26 @@
     line-height: 1.25;
   }
   .portfolio-content {
-    gap: 10px;
+    gap: 8px;
   }
   .portfolio-section,
   .portfolio-actions {
-    padding: 14px 16px;
+    display: block;
+    padding: 10px 12px;
     border-radius: 10px;
     box-shadow: none;
     break-inside: avoid;
     page-break-inside: avoid;
   }
+  .portfolio-section:has(.portfolio-card-grid) {
+    break-inside: auto;
+    page-break-inside: auto;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
   .portfolio-section-heading {
-    gap: 8px;
-    margin-bottom: 10px;
+    gap: 6px;
+    margin-bottom: 6px;
     break-after: avoid;
     page-break-after: avoid;
   }
@@ -680,9 +787,17 @@
   .portfolio-count {
     padding: 4px 8px;
   }
-  .portfolio-achievement-list,
-  .portfolio-card-grid {
+  .portfolio-achievement-list {
     gap: 6px;
+    break-before: avoid;
+    page-break-before: avoid;
+  }
+  .portfolio-card-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    break-before: avoid;
+    page-break-before: avoid;
   }
   .portfolio-achievement,
   .portfolio-info-card,
@@ -691,8 +806,8 @@
     page-break-inside: avoid;
   }
   .portfolio-achievement {
-    gap: 6px 14px;
-    padding: 10px 0;
+    gap: 6px 12px;
+    padding: 8px 0;
   }
   .portfolio-achievement h3,
   .portfolio-info-card h3 {
@@ -714,7 +829,7 @@
     font-size: 10px;
   }
   .portfolio-info-card {
-    padding: 12px;
+    padding: 10px;
   }
   .portfolio-about-text {
     line-height: 1.45;
@@ -723,7 +838,7 @@
     display: none !important;
   }
   .portfolio-actions {
-    display: flex;
+    display: none !important;
     padding: 12px 16px;
     gap: 12px;
   }
