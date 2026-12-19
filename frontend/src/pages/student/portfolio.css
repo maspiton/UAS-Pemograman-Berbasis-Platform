@@ -316,6 +316,12 @@
   gap: 28px;
   background: var(--color-surface);
 }
+.portfolio-print-hint {
+  margin: 8px 0 0;
+  color: var(--color-ink-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
 .portfolio-action-buttons {
   display: flex;
   gap: 10px;
@@ -734,8 +740,10 @@
     gap: 4px;
     border: 1px solid var(--color-line);
     border-radius: 8px;
-    color: var(--color-primary);
-    background: var(--color-surface);
+    color: var(--color-primary) !important;
+    background: #ffffff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
     break-inside: avoid;
     page-break-inside: avoid;
   }

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import QRCode from "qrcode";
 import {
-  Download,
   ExternalLink,
   FileText,
   LoaderCircle,
@@ -16,7 +15,6 @@ import {
   Check,
   Copy,
 } from "lucide-react";
-import { jsPDF } from "jspdf";
 import { useLanguage } from "../../contexts/LanguageContext.jsx";
 import LanguageSwitcher from '../../components/common/LanguageSwitcher.jsx';
 import { api } from "../../services/api.js";
@@ -171,55 +169,19 @@ export default function Portfolio({ sharedNim }) {
     ],
     [achievements, organizations, trainings, language],
   );
-  function downloadPdf() {
-    const doc = new jsPDF();
-    let y = 20;
-    const line = (text, size = 11, gap = 7) => {
-      doc.setFontSize(size);
-      const lines = doc.splitTextToSize(String(text || "—"), 175);
-      doc.text(lines, 18, y);
-      y += lines.length * 5 + gap;
-      if (y > 275) {
-        doc.addPage();
-        y = 20;
-      }
+  function handlePrintPortfolio() {
+    const originalTitle = document.title;
+    const printTitle = `portofolio-${profile.nim || "mahasiswa"}`;
+    const restoreTitle = () => {
+      document.title = originalTitle;
+      window.removeEventListener("afterprint", restoreTitle);
     };
-    doc.setFont("helvetica", "bold");
-    line(t("PORTOFOLIO DIGITAL", "DIGITAL PORTFOLIO"), 18, 10);
-    doc.setFont("helvetica", "normal");
-    line(profile.name, 15);
-    line(
-      `${profile.nim || "—"} • ${profile.studyProgram || "—"} • ${profile.faculty || "—"}`,
-      10,
-      10,
-    );
-    if (profile.bio?.trim()) {
-      line(t("Tentang Saya", "About Me"), 13, 4);
-      line(profile.bio);
-    }
-    line(t("Prestasi terverifikasi", "Verified achievements"), 13, 4);
-    achievements.forEach((item) =>
-      line(
-        `${item.name} — ${item.award} (${item.organizer}, ${formatDate(item.activityDate, language)})`,
-      ),
-    );
-    line(t("Pengalaman organisasi", "Organization experience"), 13, 4);
-    organizations.forEach((item) =>
-      line(
-        `${item.organizationName} — ${item.position} (${formatDate(item.startDate, language)}–${item.endDate ? formatDate(item.endDate, language) : t("Sekarang", "Present")})`,
-      ),
-    );
-    line(t("Pelatihan & seminar", "Training & seminars"), 13, 4);
-    trainings.forEach((item) =>
-      line(
-        `${item.name} — ${item.organizer} (${formatDate(item.activityDate, language)})`,
-      ),
-    );
-    doc.save(`portofolio-${profile.nim || "mahasiswa"}.pdf`);
-    setNotice(t("PDF berhasil diunduh.", "PDF downloaded successfully."));
+    document.title = printTitle;
+    window.addEventListener("afterprint", restoreTitle, { once: true });
+    window.print();
   }
   function printPortfolio() {
-    window.print();
+    handlePrintPortfolio();
   }
   if (loading)
     return (
@@ -472,19 +434,12 @@ export default function Portfolio({ sharedNim }) {
               <button
                 type="button"
                 className="portfolio-button primary"
-                onClick={downloadPdf}
-              >
-                <Download size={17} />
-                {t("Download PDF", "Download PDF")}
-              </button>
-              <button
-                type="button"
-                className="portfolio-button secondary"
                 onClick={printPortfolio}
               >
                 <Printer size={17} />
-                {t("Cetak Portofolio", "Print Portfolio")}
+                {t("Cetak / Simpan PDF", "Print / Save PDF")}
               </button>
+              <p className="portfolio-print-hint">{t('Pilih "Save as PDF" pada dialog cetak untuk menyimpan file PDF.', 'Choose "Save as PDF" in the print dialog to save as PDF.')}</p>
             </div>
           </div>
           <div className="portfolio-qr">

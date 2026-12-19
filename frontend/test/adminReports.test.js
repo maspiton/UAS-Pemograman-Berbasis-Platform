@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { reportCopy, reportCategory, reportStatus } from '../src/utils/adminReportLanguage.js';
-import { filterDescription, reportColumns, reportValues } from '../src/utils/adminReportExport.js';
+import { buildReportWorkbook, filterDescription, reportColumns, reportCounts, reportValues } from '../src/utils/adminReportExport.js';
 import { adminReportService } from '../src/services/adminReportService.js';
 
 test('report copy has matching Indonesian and English keys', () => {
@@ -26,6 +26,30 @@ test('export rows preserve student IDs, user content and formula-like text as st
   assert.equal(values[4], item.name);
   assert.equal(filterDescription({ program: 'Informatika', category: 'Seni', year: '2026', startDate: '', endDate: '' }, reportCopy.en, 'en'), 'Study program: Informatika • Achievement category: Arts • Period: All');
   assert.equal(filterDescription({ program: '', category: '', startDate: '2023', endDate: '2026' }, reportCopy.en, 'en'), 'Study program: All • Achievement category: All • Period: 2023–2026');
+});
+
+test('report workbook uses seven styled columns, filtered metrics, and text NIM values', async () => {
+  const items = [
+    { studentName: 'A', nim: '001240901105000', program: 'Informatika', category: 'Seni', name: 'One', year: 2026, status: 'Verified' },
+    { studentName: 'B', nim: '1240901105000', program: 'Informatika', category: 'Seni', name: 'Two', year: 2025, status: 'Pending' },
+    { studentName: 'C', nim: '3', program: 'Informatika', category: 'Seni', name: 'Three', year: 2024, status: 'Rejected' },
+  ];
+  assert.deepEqual(reportCounts(items), { total: 3, verified: 1, pending: 1, rejected: 1 });
+  const workbook = await buildReportWorkbook(items, {}, reportCopy.id, 'id');
+  const sheet = workbook.getWorksheet('Prestasi');
+  assert.equal(sheet.columnCount, 7);
+  assert.equal(sheet.getCell('A1').value, 'Statistik & Laporan Prestasi Mahasiswa');
+  assert.equal(sheet.getCell('A2').value, 'Student Portfolio — Fakultas Sains dan Teknologi, UIN Syarif Hidayatullah Jakarta');
+  assert.equal(sheet.getCell('A4').value, 'Total prestasi: 3');
+  assert.equal(sheet.getCell('C4').value, 'Terverifikasi: 1');
+  assert.equal(sheet.getCell('E4').value, 'Menunggu verifikasi: 1');
+  assert.equal(sheet.getCell('G4').value, 'Ditolak: 1');
+  assert.equal(sheet.getCell('B6').value, '001240901105000');
+  assert.equal(sheet.getCell('B6').numFmt, '@');
+  assert.equal(sheet.getCell('H5').fill, undefined);
+  assert.equal(sheet.autoFilter.to, 'G5');
+  assert.equal(sheet.getCell('A5').fill.fgColor.argb, 'FF1E3A8A');
+  assert.equal(sheet.getCell('G6').fill.fgColor.argb, 'FFDCFCE7');
 });
 
 test('report service encodes filters and includes session credentials for all results', async () => {
