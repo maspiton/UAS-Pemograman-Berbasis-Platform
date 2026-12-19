@@ -234,7 +234,7 @@ npm run build --prefix frontend
 | _(Muhammad Rayhanza Barraq)_ | _(12409011050140)_ |
 | _(Muhammad Nurrizky)_ | _(12409011050114)_ |
 
-- **Mata Kuliah:** _(Pemograman Berbasis Platform)_h
+- **Mata Kuliah:** _(Pemograman Berbasis Platform)_
 
 ### Catatan Keamanan
 
