@@ -367,6 +367,24 @@ async fn reports(
     lang: Lang,
     Query(f): Query<HashMap<String, String>>,
 ) -> ApiResult {
+    reports_response(s, lang, f, true).await
+}
+
+async fn reports_all(
+    State(s): State<AppState>,
+    _: AdminUser,
+    lang: Lang,
+    Query(f): Query<HashMap<String, String>>,
+) -> ApiResult {
+    reports_response(s, lang, f, false).await
+}
+
+async fn reports_response(
+    s: AppState,
+    lang: Lang,
+    f: HashMap<String, String>,
+    paginate: bool,
+) -> ApiResult {
     let c = s.connect().map_err(|_| db_error(lang))?;
     let mut q=c.query("SELECT a.id,u.name,coalesce(u.nim,''),coalesce(p.study_program,''),a.category,a.name,substr(a.activity_date,1,4),a.status,a.activity_date FROM student_achievements a JOIN users u ON u.id=a.user_id LEFT JOIN student_profiles p ON p.user_id=u.id ORDER BY a.activity_date DESC",()).await.map_err(|_|db_error(lang))?;
     let mut all = vec![];
@@ -385,13 +403,18 @@ async fn reports(
         all.push(json!({"id":get_i64(&r,0),"studentName":get_text(&r,1),"nim":get_text(&r,2),"program":program,"category":cat,"name":get_text(&r,5),"year":get_text(&r,6),"status":get_text(&r,7)}))
     }
     let total = all.len();
-    let (page, size, pages) = paging(&f, total);
-    let items = all
-        .iter()
-        .skip((page - 1) * size)
-        .take(size)
-        .cloned()
-        .collect::<Vec<_>>();
+    let (page, size, pages, items) = if paginate {
+        let (page, size, pages) = paging(&f, total);
+        let items = all
+            .iter()
+            .skip((page - 1) * size)
+            .take(size)
+            .cloned()
+            .collect::<Vec<_>>();
+        (page, size, pages, items)
+    } else {
+        (1, total, 1, all.clone())
+    };
     let mut programs = all
         .iter()
         .map(|x| x["program"].as_str().unwrap_or("").to_owned())
@@ -486,17 +509,6 @@ async fn reports(
     Ok(Json(
         json!({"items":items,"total":total,"page":page,"pages":pages,"pageSize":size,"students":student_count,"programCount":program_total,"summary":{"achievements":total,"verified":verified_count,"categories":category_count},"categories":cats,"years":yrs,"programs":progs,"ranking":ranking,"options":{"programs":programs,"categories":categories,"years":years}}),
     ))
-}
-async fn reports_all(
-    State(s): State<AppState>,
-    u: AdminUser,
-    lang: Lang,
-    Query(f): Query<HashMap<String, String>>,
-) -> ApiResult {
-    let mut value = reports(State(s), u, lang, Query(f)).await?.0;
-    let c = value["items"].clone();
-    value["items"] = c;
-    Ok(Json(value))
 }
 async fn activity(
     State(s): State<AppState>,
@@ -1017,6 +1029,97 @@ mod tests {
         page_values.extend([DbValue::Integer(2), DbValue::Integer(1)]);
         let mut rows = connection.query(&format!("SELECT a.activity_date{base}WHERE {where_sql} ORDER BY a.activity_date ASC,a.id ASC LIMIT ? OFFSET ?"), page_values).await.unwrap();
         assert_eq!(get_text(&rows.next().await.unwrap().unwrap(), 0), "2023-04-01");
+    }
+
+    #[tokio::test]
+    async fn reports_all_returns_all_filtered_rows_over_http() {
+        use axum::{
+            body::{to_bytes, Body},
+            http::Request,
+        };
+        use jsonwebtoken::{encode, EncodingKey, Header};
+        use std::sync::Arc;
+        use tower::ServiceExt;
+
+        const SECRET: &str = "portfolio-test-secret";
+        std::env::set_var("JWT_SECRET", SECRET);
+
+        let path = std::env::temp_dir().join(format!(
+            "portfolio-reports-all-test-{}.db",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_file(&path);
+        let database = Builder::new_local(&path).build().await.unwrap();
+        crate::db::migrate(&database).await.unwrap();
+        let connection = database.connect().unwrap();
+        connection.execute("INSERT INTO users(id,name,nim,email,password_hash,role) VALUES(1,'Admin',NULL,'admin@example.test','x','admin'),(2,'Ani','1001','ani@example.test','x','mahasiswa')", ()).await.unwrap();
+        connection.execute("INSERT INTO student_profiles(user_id,study_program) VALUES(2,'Teknik Informatika')", ()).await.unwrap();
+        for index in 0..12 {
+            let category = if index < 7 { "Kompetisi" } else { "Penelitian" };
+            let status = if index % 2 == 0 { "Verified" } else { "Pending" };
+            connection.execute(
+                "INSERT INTO student_achievements(user_id,name,category,level,organizer,activity_date,award,status) VALUES(2,?,?,?,?,?,?,?)",
+                libsql::params![
+                    format!("Prestasi {index:02}"),
+                    category,
+                    "Nasional",
+                    "Kampus",
+                    format!("2024-01-{:02}", index + 1),
+                    "Penghargaan",
+                    status,
+                ],
+            ).await.unwrap();
+        }
+
+        let state = AppState {
+            database: Arc::new(database),
+            jwt_secret: SECRET.into(),
+        };
+        drop(connection);
+
+        let token = encode(
+            &Header::default(),
+            &crate::auth::Claims {
+                sub: 1,
+                role: "admin".into(),
+                exp: (chrono::Utc::now() + Duration::hours(1)).timestamp() as usize,
+            },
+            &EncodingKey::from_secret(SECRET.as_bytes()),
+        )
+        .unwrap();
+
+        async fn get_json(state: AppState, path: &str, token: &str) -> (StatusCode, Value) {
+            let request = Request::builder()
+                .uri(path)
+                .header("cookie", format!("portfolio_session={token}"))
+                .body(Body::empty())
+                .unwrap();
+            let response = routes().with_state(state).oneshot(request).await.unwrap();
+            let status = response.status();
+            let bytes = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+            (status, serde_json::from_slice(&bytes).unwrap())
+        }
+
+        let (status, all) = get_json(state.clone(), "/api/admin/reports/all", &token).await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(all["total"], 12);
+        assert_eq!(all["items"].as_array().unwrap().len(), 12);
+        assert_eq!(all["pageSize"], 12);
+        assert_eq!(all["pages"], 1);
+
+        let (status, paginated) = get_json(state.clone(), "/api/admin/reports", &token).await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(paginated["total"], 12);
+        assert_eq!(paginated["items"].as_array().unwrap().len(), 10);
+
+        let filtered_path = "/api/admin/reports/all?program=Teknik%20Informatika&category=Kompetisi&year=2024&startDate=2024-01-01&endDate=2024-12-31";
+        let (status, filtered) = get_json(state.clone(), filtered_path, &token).await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(filtered["total"], 7);
+        assert_eq!(filtered["items"].as_array().unwrap().len(), 7);
+
+        drop(state);
+        let _ = std::fs::remove_file(path);
     }
 }
 
