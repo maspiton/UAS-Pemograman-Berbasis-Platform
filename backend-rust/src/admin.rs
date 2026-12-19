@@ -1,6 +1,7 @@
 use crate::{
     auth::AdminUser,
     db::{get_i64, get_text, http_error, json_text, AppState},
+    i18n::{date_format, t, Lang},
 };
 use axum::{
     extract::{Path, Query, State},
@@ -16,10 +17,10 @@ use serde_json::{json, Value};
 use std::collections::HashMap;
 use chrono::{Duration, NaiveDate};
 type ApiResult = Result<Json<Value>, (StatusCode, Json<Value>)>;
-fn db_error() -> (StatusCode, Json<Value>) {
+fn db_error(lang: Lang) -> (StatusCode, Json<Value>) {
     http_error(
         StatusCode::INTERNAL_SERVER_ERROR,
-        "Database tidak tersedia.",
+        t(lang, "Database tidak tersedia."),
     )
 }
 fn db_error_detail(error: impl std::fmt::Display) -> (StatusCode, Json<Value>) {
@@ -36,8 +37,8 @@ fn active_filter(value: Option<&String>) -> Option<&str> {
             && !v.starts_with("All")
     })
 }
-fn bad(s: &str) -> (StatusCode, Json<Value>) {
-    http_error(StatusCode::BAD_REQUEST, s)
+fn bad(lang: Lang, s: &'static str) -> (StatusCode, Json<Value>) {
+    http_error(StatusCode::BAD_REQUEST, t(lang, s))
 }
 fn normalized_activity_date(value: Option<&String>) -> Option<String> {
     let value = value
@@ -52,13 +53,13 @@ fn normalized_activity_date(value: Option<&String>) -> Option<String> {
     }
     Some(value.to_string())
 }
-fn verification_date_bounds(f: &HashMap<String, String>) -> Result<(Option<String>, Option<String>), (StatusCode, Json<Value>)> {
+fn verification_date_bounds(lang: Lang, f: &HashMap<String, String>) -> Result<(Option<String>, Option<String>), (StatusCode, Json<Value>)> {
     let parse = |name: &str| -> Result<Option<NaiveDate>, (StatusCode, Json<Value>)> {
-        f.get(name).filter(|v| !v.trim().is_empty()).map(|v| NaiveDate::parse_from_str(v, "%Y-%m-%d").map_err(|_| bad(&format!("{name} harus berformat YYYY-MM-DD.")))).transpose()
+        f.get(name).filter(|v| !v.trim().is_empty()).map(|v| NaiveDate::parse_from_str(v, "%Y-%m-%d").map_err(|_| http_error(StatusCode::BAD_REQUEST, date_format(lang, name)))).transpose()
     };
     let from = parse("from")?;
     let to = parse("to")?;
-    if let (Some(from), Some(to)) = (from, to) { if from > to { return Err(bad("to harus sama atau setelah from.")); } }
+    if let (Some(from), Some(to)) = (from, to) { if from > to { return Err(bad(lang, "to harus sama atau setelah from.")); } }
     Ok((from.map(|d| (d - Duration::days(1)).format("%Y-%m-%d 17:00:00").to_string()), to.map(|d| (d + Duration::days(1)).format("%Y-%m-%d 17:00:00").to_string())))
 }
 fn activity_date_filter(f: &HashMap<String, String>, names: &[&str]) -> Option<String> {
@@ -68,18 +69,19 @@ fn activity_date_filter(f: &HashMap<String, String>, names: &[&str]) -> Option<S
 }
 
 fn activity_time_filter(
+    lang: Lang,
     f: &HashMap<String, String>,
 ) -> Result<(String, Vec<DbValue>, Option<String>, Option<String>), (StatusCode, Json<Value>)> {
     let start = activity_date_filter(f, &["startDate", "dateFrom", "from", "start"]);
     let end = activity_date_filter(f, &["endDate", "dateTo", "to", "end"]);
     let parse = |value: Option<String>, name: &str| -> Result<Option<NaiveDate>, (StatusCode, Json<Value>)> {
-        value.map(|date| NaiveDate::parse_from_str(&date, "%Y-%m-%d").map_err(|_| bad(&format!("{name} harus berformat YYYY-MM-DD.")))).transpose()
+        value.map(|date| NaiveDate::parse_from_str(&date, "%Y-%m-%d").map_err(|_| http_error(StatusCode::BAD_REQUEST, date_format(lang, name)))).transpose()
     };
     let start = parse(start, "startDate")?;
     let end = parse(end, "endDate")?;
     if let (Some(start), Some(end)) = (start, end) {
         if start > end {
-            return Err(bad("endDate harus sama atau setelah startDate."));
+            return Err(bad(lang, "endDate harus sama atau setelah startDate."));
         }
     }
     let mut clauses = Vec::new();
@@ -98,8 +100,8 @@ fn activity_time_filter(
     }
     Ok((if clauses.is_empty() { String::new() } else { format!(" AND {}", clauses.join(" AND ")) }, values, start.map(|x| x.to_string()), end.map(|x| x.to_string())))
 }
-fn not_found() -> (StatusCode, Json<Value>) {
-    http_error(StatusCode::NOT_FOUND, "Data tidak ditemukan.")
+fn not_found(lang: Lang) -> (StatusCode, Json<Value>) {
+    http_error(StatusCode::NOT_FOUND, t(lang, "Data tidak ditemukan."))
 }
 fn paging(f: &HashMap<String, String>, total: usize) -> (usize, usize, usize) {
     let size = f
@@ -116,16 +118,16 @@ fn paging(f: &HashMap<String, String>, total: usize) -> (usize, usize, usize) {
         .clamp(1, pages);
     (page, size, pages)
 }
-async fn dashboard(State(s): State<AppState>, _: AdminUser) -> ApiResult {
-    let c = s.connect().map_err(|_| db_error())?;
+async fn dashboard(State(s): State<AppState>, _: AdminUser, lang: Lang) -> ApiResult {
+    let c = s.connect().map_err(|_| db_error(lang))?;
     let mut q = c
         .query(
             "SELECT (SELECT count(*) FROM users WHERE role='mahasiswa'),count(*),sum(status='Verified'),sum(status='Pending'),sum(status='Rejected') FROM student_achievements",
             (),
         )
         .await
-        .map_err(|_| db_error())?;
-    let r = q.next().await.map_err(|_| db_error())?;
+        .map_err(|_| db_error(lang))?;
+    let r = q.next().await.map_err(|_| db_error(lang))?;
     let summary = json!({"students":r.as_ref().map(|x|get_i64(x,0)).unwrap_or(0),"achievements":r.as_ref().map(|x|get_i64(x,1)).unwrap_or(0),"verified":r.as_ref().map(|x|get_i64(x,2)).unwrap_or(0),"pending":r.as_ref().map(|x|get_i64(x,3)).unwrap_or(0),"rejected":r.as_ref().map(|x|get_i64(x,4)).unwrap_or(0)});
     let standard = [
         "Akademik",
@@ -143,8 +145,8 @@ async fn dashboard(State(s): State<AppState>, _: AdminUser) -> ApiResult {
             (),
         )
         .await
-        .map_err(|_| db_error())?;
-    while let Some(x) = q.next().await.map_err(|_| db_error())? {
+        .map_err(|_| db_error(lang))?;
+    while let Some(x) = q.next().await.map_err(|_| db_error(lang))? {
         counts.insert(get_text(&x, 0), get_i64(&x, 1));
     }
     let categories: Vec<Value> = standard
@@ -152,23 +154,23 @@ async fn dashboard(State(s): State<AppState>, _: AdminUser) -> ApiResult {
         .map(|label| json!({"label":label,"value":counts.get(*label).copied().unwrap_or(0)}))
         .collect();
     let mut years = vec![];
-    let mut q=c.query("SELECT substr(activity_date,1,4),count(*) FROM student_achievements GROUP BY 1 ORDER BY 1",()).await.map_err(|_|db_error())?;
-    while let Some(x) = q.next().await.map_err(|_| db_error())? {
+    let mut q=c.query("SELECT substr(activity_date,1,4),count(*) FROM student_achievements GROUP BY 1 ORDER BY 1",()).await.map_err(|_|db_error(lang))?;
+    while let Some(x) = q.next().await.map_err(|_| db_error(lang))? {
         years.push(json!({"label":get_text(&x,0),"value":get_i64(&x,1)}))
     }
     let mut activities = vec![];
-    let mut q=c.query("SELECT id,entity_name,action,occurred_at FROM activity_logs WHERE hidden_at IS NULL ORDER BY occurred_at DESC LIMIT 8",()).await.map_err(|_|db_error())?;
-    while let Some(x) = q.next().await.map_err(|_| db_error())? {
+    let mut q=c.query("SELECT id,entity_name,action,occurred_at FROM activity_logs WHERE hidden_at IS NULL ORDER BY occurred_at DESC LIMIT 8",()).await.map_err(|_|db_error(lang))?;
+    while let Some(x) = q.next().await.map_err(|_| db_error(lang))? {
         activities.push(json!({"id":get_i64(&x,0),"title":get_text(&x,1),"description":get_text(&x,2),"createdAt":get_text(&x,3)}))
     }
     let mut pending = vec![];
-    let mut q=c.query("SELECT a.id,a.name,u.name,a.category,a.created_at FROM student_achievements a JOIN users u ON u.id=a.user_id WHERE a.status='Pending' ORDER BY a.created_at DESC LIMIT 5",()).await.map_err(|_|db_error())?;
-    while let Some(x) = q.next().await.map_err(|_| db_error())? {
+    let mut q=c.query("SELECT a.id,a.name,u.name,a.category,a.created_at FROM student_achievements a JOIN users u ON u.id=a.user_id WHERE a.status='Pending' ORDER BY a.created_at DESC LIMIT 5",()).await.map_err(|_|db_error(lang))?;
+    while let Some(x) = q.next().await.map_err(|_| db_error(lang))? {
         pending.push(json!({"id":get_i64(&x,0),"achievement":get_text(&x,1),"student":get_text(&x,2),"category":get_text(&x,3),"submittedAt":get_text(&x,4)}))
     }
     let mut ranking = vec![];
-    let mut q=c.query("SELECT u.id,u.name,coalesce(u.nim,''),coalesce(p.study_program,''),count(a.id) AS verified FROM users u LEFT JOIN student_profiles p ON p.user_id=u.id LEFT JOIN student_achievements a ON a.user_id=u.id AND a.status='Verified' WHERE u.role='mahasiswa' GROUP BY u.id ORDER BY verified DESC,u.name LIMIT 10",()).await.map_err(|_|db_error())?;
-    while let Some(x) = q.next().await.map_err(|_| db_error())? {
+    let mut q=c.query("SELECT u.id,u.name,coalesce(u.nim,''),coalesce(p.study_program,''),count(a.id) AS verified FROM users u LEFT JOIN student_profiles p ON p.user_id=u.id LEFT JOIN student_achievements a ON a.user_id=u.id AND a.status='Verified' WHERE u.role='mahasiswa' GROUP BY u.id ORDER BY verified DESC,u.name LIMIT 10",()).await.map_err(|_|db_error(lang))?;
+    while let Some(x) = q.next().await.map_err(|_| db_error(lang))? {
         ranking.push(json!({"id":get_i64(&x,0),"name":get_text(&x,1),"nim":get_text(&x,2),"studyProgram":get_text(&x,3),"verifiedAchievements":get_i64(&x,4)}));
     }
     Ok(Json(
@@ -178,16 +180,17 @@ async fn dashboard(State(s): State<AppState>, _: AdminUser) -> ApiResult {
 async fn students(
     State(s): State<AppState>,
     _: AdminUser,
+    lang: Lang,
     Query(f): Query<HashMap<String, String>>,
 ) -> ApiResult {
-    let c = s.connect().map_err(|_| db_error())?;
+    let c = s.connect().map_err(|_| db_error(lang))?;
     let search = f.get("search").cloned().unwrap_or_default().to_lowercase();
     let mut all = vec![];
     let mut summary_query = c.query("SELECT COUNT(DISTINCT u.id),COUNT(DISTINCT NULLIF(p.study_program,'')),COUNT(DISTINCT NULLIF(p.faculty,'')),(SELECT COUNT(*) FROM student_achievements) FROM users u LEFT JOIN student_profiles p ON p.user_id=u.id WHERE u.role='mahasiswa'",()).await.map_err(db_error_detail)?;
-    let summary_row = summary_query.next().await.map_err(|_| db_error())?;
+    let summary_row = summary_query.next().await.map_err(|_| db_error(lang))?;
     let summary = json!({"students":summary_row.as_ref().map(|r|get_i64(r,0)).unwrap_or(0),"programs":summary_row.as_ref().map(|r|get_i64(r,1)).unwrap_or(0),"faculties":summary_row.as_ref().map(|r|get_i64(r,2)).unwrap_or(0),"achievements":summary_row.as_ref().map(|r|get_i64(r,3)).unwrap_or(0)});
-    let mut q=c.query("SELECT u.id,u.name,coalesce(u.nim,''),coalesce(u.email,''),coalesce(p.study_program,''),coalesce(p.faculty,''),coalesce(p.photo,''),(SELECT count(*) FROM student_achievements a WHERE a.user_id=u.id) FROM users u LEFT JOIN student_profiles p ON p.user_id=u.id WHERE u.role='mahasiswa' ORDER BY u.name",()).await.map_err(|_|db_error())?;
-    while let Some(r) = q.next().await.map_err(|_| db_error())? {
+    let mut q=c.query("SELECT u.id,u.name,coalesce(u.nim,''),coalesce(u.email,''),coalesce(p.study_program,''),coalesce(p.faculty,''),coalesce(p.photo,''),(SELECT count(*) FROM student_achievements a WHERE a.user_id=u.id) FROM users u LEFT JOIN student_profiles p ON p.user_id=u.id WHERE u.role='mahasiswa' ORDER BY u.name",()).await.map_err(|_|db_error(lang))?;
+    while let Some(r) = q.next().await.map_err(|_| db_error(lang))? {
         let name = get_text(&r, 1);
         let nim = get_text(&r, 2);
         if !name.to_lowercase().contains(&search) && !nim.to_lowercase().contains(&search) {
@@ -209,32 +212,33 @@ async fn students(
 async fn student_detail(
     State(s): State<AppState>,
     _: AdminUser,
+    lang: Lang,
     Path(id): Path<String>,
 ) -> ApiResult {
-    let c = s.connect().map_err(|_| db_error())?;
-    let mut q=c.query("SELECT u.id,u.name,coalesce(u.nim,''),coalesce(u.email,''),coalesce(p.study_program,''),coalesce(p.faculty,''),coalesce(p.phone,''),coalesce(p.address,''),coalesce(p.bio,''),coalesce(p.photo,'') FROM users u LEFT JOIN student_profiles p ON p.user_id=u.id WHERE u.role='mahasiswa' AND (CAST(u.id AS TEXT)=? OR u.nim=?)",params![id.clone(),id]).await.map_err(|_|db_error())?;
+    let c = s.connect().map_err(|_| db_error(lang))?;
+    let mut q=c.query("SELECT u.id,u.name,coalesce(u.nim,''),coalesce(u.email,''),coalesce(p.study_program,''),coalesce(p.faculty,''),coalesce(p.phone,''),coalesce(p.address,''),coalesce(p.bio,''),coalesce(p.photo,'') FROM users u LEFT JOIN student_profiles p ON p.user_id=u.id WHERE u.role='mahasiswa' AND (CAST(u.id AS TEXT)=? OR u.nim=?)",params![id.clone(),id]).await.map_err(|_|db_error(lang))?;
     let r = q
         .next()
         .await
-        .map_err(|_| db_error())?
-        .ok_or_else(not_found)?;
+        .map_err(|_| db_error(lang))?
+        .ok_or_else(|| not_found(lang))?;
     let uid = get_i64(&r, 0);
     let profile = json!({"id":uid,"name":get_text(&r,1),"nim":get_text(&r,2),"email":get_text(&r,3),"studyProgram":get_text(&r,4),"faculty":get_text(&r,5),"phone":get_text(&r,6),"address":get_text(&r,7),"bio":get_text(&r,8),"photo":get_text(&r,9)});
     let mut achievements = vec![];
-    let mut q=c.query("SELECT a.id,a.name,a.category,a.level,a.organizer,a.activity_date,a.award,a.description,a.status,a.rejection_reason,a.certificate,a.photos FROM student_achievements a WHERE a.user_id=? ORDER BY a.activity_date DESC",[uid]).await.map_err(|_|db_error())?;
+    let mut q=c.query("SELECT a.id,a.name,a.category,a.level,a.organizer,a.activity_date,a.award,a.description,a.status,a.rejection_reason,a.certificate,a.photos FROM student_achievements a WHERE a.user_id=? ORDER BY a.activity_date DESC",[uid]).await.map_err(|_|db_error(lang))?;
     let mut achievement_counts = HashMap::<String, i64>::new();
-    while let Some(x) = q.next().await.map_err(|_| db_error())? {
+    while let Some(x) = q.next().await.map_err(|_| db_error(lang))? {
         *achievement_counts.entry(get_text(&x, 8)).or_default() += 1;
         achievements.push(json!({"id":get_i64(&x,0),"name":get_text(&x,1),"category":get_text(&x,2),"level":get_text(&x,3),"organizer":get_text(&x,4),"activityDate":get_text(&x,5),"award":get_text(&x,6),"description":get_text(&x,7),"status":get_text(&x,8),"rejectionReason":get_text(&x,9),"certificate":json_text(x.get::<String>(10).ok()),"photos":json_text(x.get::<String>(11).ok())}))
     }
     let mut organizations = vec![];
-    let mut q=c.query("SELECT id,organization_name,position,start_date,end_date,description,documentation FROM student_organizations WHERE user_id=?",[uid]).await.map_err(|_|db_error())?;
-    while let Some(x) = q.next().await.map_err(|_| db_error())? {
+    let mut q=c.query("SELECT id,organization_name,position,start_date,end_date,description,documentation FROM student_organizations WHERE user_id=?",[uid]).await.map_err(|_|db_error(lang))?;
+    while let Some(x) = q.next().await.map_err(|_| db_error(lang))? {
         organizations.push(json!({"id":get_i64(&x,0),"organizationName":get_text(&x,1),"position":get_text(&x,2),"startDate":get_text(&x,3),"endDate":x.get::<String>(4).ok(),"description":get_text(&x,5),"documentation":json_text(x.get::<String>(6).ok())}))
     }
     let mut trainings = vec![];
-    let mut q=c.query("SELECT id,name,organizer,type,activity_date,description,certificate FROM student_trainings WHERE user_id=?",[uid]).await.map_err(|_|db_error())?;
-    while let Some(x) = q.next().await.map_err(|_| db_error())? {
+    let mut q=c.query("SELECT id,name,organizer,type,activity_date,description,certificate FROM student_trainings WHERE user_id=?",[uid]).await.map_err(|_|db_error(lang))?;
+    while let Some(x) = q.next().await.map_err(|_| db_error(lang))? {
         trainings.push(json!({"id":get_i64(&x,0),"name":get_text(&x,1),"organizer":get_text(&x,2),"type":get_text(&x,3),"activityDate":get_text(&x,4),"description":get_text(&x,5),"certificate":json_text(x.get::<String>(6).ok())}))
     }
     Ok(Json(
@@ -244,16 +248,17 @@ async fn student_detail(
 async fn verification(
     State(s): State<AppState>,
     _: AdminUser,
+    lang: Lang,
     Query(f): Query<HashMap<String, String>>,
 ) -> ApiResult {
-    let c = s.connect().map_err(|_| db_error())?;
-    let mut q = c.query("SELECT a.id,a.name,a.category,a.level,a.organizer,a.activity_date,a.award,a.description,a.certificate,a.photos,u.name,coalesce(u.nim,''),a.created_at,a.status FROM student_achievements a LEFT JOIN users u ON u.id=a.user_id WHERE a.status='Pending' ORDER BY a.created_at DESC",()).await.map_err(|_|db_error())?;
-    let (wib_from, wib_to) = verification_date_bounds(&f)?;
-    let mut counts = c.query("SELECT COUNT(*),SUM(status='Pending'),SUM(status IN ('Verified','Rejected')),SUM(status='Verified'),SUM(status='Rejected') FROM student_achievements",()).await.map_err(|_|db_error())?;
-    let counts = counts.next().await.map_err(|_| db_error())?;
+    let c = s.connect().map_err(|_| db_error(lang))?;
+    let mut q = c.query("SELECT a.id,a.name,a.category,a.level,a.organizer,a.activity_date,a.award,a.description,a.certificate,a.photos,u.name,coalesce(u.nim,''),a.created_at,a.status FROM student_achievements a LEFT JOIN users u ON u.id=a.user_id WHERE a.status='Pending' ORDER BY a.created_at DESC",()).await.map_err(|_|db_error(lang))?;
+    let (wib_from, wib_to) = verification_date_bounds(lang, &f)?;
+    let mut counts = c.query("SELECT COUNT(*),SUM(status='Pending'),SUM(status IN ('Verified','Rejected')),SUM(status='Verified'),SUM(status='Rejected') FROM student_achievements",()).await.map_err(|_|db_error(lang))?;
+    let counts = counts.next().await.map_err(|_| db_error(lang))?;
     let summary = json!({"total":counts.as_ref().map(|r|get_i64(r,0)).unwrap_or(0),"pending":counts.as_ref().map(|r|get_i64(r,1)).unwrap_or(0),"reviewed":counts.as_ref().map(|r|get_i64(r,2)).unwrap_or(0),"verified":counts.as_ref().map(|r|get_i64(r,3)).unwrap_or(0),"rejected":counts.as_ref().map(|r|get_i64(r,4)).unwrap_or(0)});
     let mut all = vec![];
-    while let Some(r) = q.next().await.map_err(|_| db_error())? {
+    while let Some(r) = q.next().await.map_err(|_| db_error(lang))? {
         let name = get_text(&r, 1);
         let cat = get_text(&r, 2);
         let date = get_text(&r, 5);
@@ -284,18 +289,19 @@ async fn verification(
 async fn verification_detail(
     State(s): State<AppState>,
     _: AdminUser,
+    lang: Lang,
     Path(id): Path<i64>,
 ) -> ApiResult {
-    let c = s.connect().map_err(|_| db_error())?;
+    let c = s.connect().map_err(|_| db_error(lang))?;
     let mut q = c.query(
         "SELECT a.id,a.name,a.category,a.level,a.organizer,a.activity_date,a.award,a.description,a.certificate,a.photos,coalesce(u.name,''),coalesce(u.nim,''),coalesce(p.study_program,''),coalesce(p.faculty,''),a.created_at,a.status,a.rejection_reason FROM student_achievements a LEFT JOIN users u ON u.id=a.user_id LEFT JOIN student_profiles p ON p.user_id=a.user_id WHERE a.id=?",
         [id],
-    ).await.map_err(|_| db_error())?;
+    ).await.map_err(|_| db_error(lang))?;
     let r = q
         .next()
         .await
-        .map_err(|_| db_error())?
-        .ok_or_else(not_found)?;
+        .map_err(|_| db_error(lang))?
+        .ok_or_else(|| not_found(lang))?;
     Ok(Json(json!({"achievement":{
         "id":get_i64(&r,0),"name":get_text(&r,1),"category":get_text(&r,2),"level":get_text(&r,3),
         "organizer":get_text(&r,4),"activityDate":get_text(&r,5),"award":get_text(&r,6),"description":get_text(&r,7),
@@ -308,10 +314,11 @@ async fn verification_detail(
 async fn verify_achievement(
     State(s): State<AppState>,
     u: AdminUser,
+    lang: Lang,
     Path(id): Path<i64>,
     Json(b): Json<Value>,
 ) -> ApiResult {
-    let c = s.connect().map_err(|_| db_error())?;
+    let c = s.connect().map_err(|_| db_error(lang))?;
     let status = if b.get("status").and_then(Value::as_str) == Some("Verified")
         || b.get("action").and_then(Value::as_str) == Some("approve")
     {
@@ -324,45 +331,46 @@ async fn verify_achievement(
         .and_then(Value::as_str)
         .unwrap_or("");
     if status == "Rejected" && reason.trim().is_empty() {
-        return Err(bad("Alasan penolakan wajib diisi."));
+        return Err(bad(lang, "Alasan penolakan wajib diisi."));
     }
-    let mut q=c.query("SELECT a.user_id,a.name,a.status,u.name,u.nim FROM student_achievements a JOIN users u ON u.id=a.user_id WHERE a.id=?",[id]).await.map_err(|_|db_error())?;
+    let mut q=c.query("SELECT a.user_id,a.name,a.status,u.name,u.nim FROM student_achievements a JOIN users u ON u.id=a.user_id WHERE a.id=?",[id]).await.map_err(|_|db_error(lang))?;
     let r = q
         .next()
         .await
-        .map_err(|_| db_error())?
-        .ok_or_else(not_found)?;
+        .map_err(|_| db_error(lang))?
+        .ok_or_else(|| not_found(lang))?;
     let name = get_text(&r, 1);
     let old = get_text(&r, 2);
     if old != "Pending" {
-        return Err(bad("Pengajuan ini sudah diproses."));
+        return Err(bad(lang, "Pengajuan ini sudah diproses."));
     }
-    let changed = c.execute("UPDATE student_achievements SET status=?,rejection_reason=?,updated_at=datetime('now') WHERE id=? AND status='Pending'",params![status,reason,id]).await.map_err(|_|db_error())?;
+    let changed = c.execute("UPDATE student_achievements SET status=?,rejection_reason=?,updated_at=datetime('now') WHERE id=? AND status='Pending'",params![status,reason,id]).await.map_err(|_|db_error(lang))?;
     if changed == 0 {
-        return Err(bad("Pengajuan ini sudah diproses."));
+        return Err(bad(lang, "Pengajuan ini sudah diproses."));
     }
     let action = if status == "Verified" {
         "verify"
     } else {
         "reject"
     };
-    let mut actor_query = c.query("SELECT name,email,role FROM users WHERE id=?", [u.0.id]).await.map_err(|_| db_error())?;
-    let actor = actor_query.next().await.map_err(|_| db_error())?.ok_or_else(db_error)?;
-    c.execute("INSERT INTO activity_logs(user_id,user_name,user_role,user_identifier,action,entity_id,entity_name,before_data,after_data) VALUES(?,?,?,?,?,?,?,?,?)",params![u.0.id,get_text(&actor,0),get_text(&actor,2),get_text(&actor,1),action,id,name,json!({"status":old}).to_string(),json!({"status":status,"rejectionReason":reason}).to_string()]).await.map_err(|_|db_error())?;
+    let mut actor_query = c.query("SELECT name,email,role FROM users WHERE id=?", [u.0.id]).await.map_err(|_| db_error(lang))?;
+    let actor = actor_query.next().await.map_err(|_| db_error(lang))?.ok_or_else(|| db_error(lang))?;
+    c.execute("INSERT INTO activity_logs(user_id,user_name,user_role,user_identifier,action,entity_id,entity_name,before_data,after_data) VALUES(?,?,?,?,?,?,?,?,?)",params![u.0.id,get_text(&actor,0),get_text(&actor,2),get_text(&actor,1),action,id,name,json!({"status":old}).to_string(),json!({"status":status,"rejectionReason":reason}).to_string()]).await.map_err(|_|db_error(lang))?;
     Ok(Json(
-        json!({"message":"Status prestasi berhasil diperbarui.","status":status}),
+        json!({"message":t(lang,"Status prestasi berhasil diperbarui."),"status":status}),
     ))
 }
 
 async fn reports(
     State(s): State<AppState>,
     _: AdminUser,
+    lang: Lang,
     Query(f): Query<HashMap<String, String>>,
 ) -> ApiResult {
-    let c = s.connect().map_err(|_| db_error())?;
-    let mut q=c.query("SELECT a.id,u.name,coalesce(u.nim,''),coalesce(p.study_program,''),a.category,a.name,substr(a.activity_date,1,4),a.status,a.activity_date FROM student_achievements a JOIN users u ON u.id=a.user_id LEFT JOIN student_profiles p ON p.user_id=u.id ORDER BY a.activity_date DESC",()).await.map_err(|_|db_error())?;
+    let c = s.connect().map_err(|_| db_error(lang))?;
+    let mut q=c.query("SELECT a.id,u.name,coalesce(u.nim,''),coalesce(p.study_program,''),a.category,a.name,substr(a.activity_date,1,4),a.status,a.activity_date FROM student_achievements a JOIN users u ON u.id=a.user_id LEFT JOIN student_profiles p ON p.user_id=u.id ORDER BY a.activity_date DESC",()).await.map_err(|_|db_error(lang))?;
     let mut all = vec![];
-    while let Some(r) = q.next().await.map_err(|_| db_error())? {
+    while let Some(r) = q.next().await.map_err(|_| db_error(lang))? {
         let program = get_text(&r, 3);
         let cat = get_text(&r, 4);
         let date = get_text(&r, 8);
@@ -446,19 +454,19 @@ async fn reports(
     let mut student_total = c
         .query("SELECT COUNT(*) FROM users WHERE role='mahasiswa'", ())
         .await
-        .map_err(|_| db_error())?;
+        .map_err(|_| db_error(lang))?;
     let student_total = student_total
         .next()
         .await
-        .map_err(|_| db_error())?
+        .map_err(|_| db_error(lang))?
         .as_ref()
         .map(|r| get_i64(r, 0))
         .unwrap_or(0);
-    let mut program_total = c.query("SELECT COUNT(DISTINCT NULLIF(p.study_program,'')) FROM users u LEFT JOIN student_profiles p ON p.user_id=u.id WHERE u.role='mahasiswa'",()).await.map_err(|_|db_error())?;
+    let mut program_total = c.query("SELECT COUNT(DISTINCT NULLIF(p.study_program,'')) FROM users u LEFT JOIN student_profiles p ON p.user_id=u.id WHERE u.role='mahasiswa'",()).await.map_err(|_|db_error(lang))?;
     let program_total = program_total
         .next()
         .await
-        .map_err(|_| db_error())?
+        .map_err(|_| db_error(lang))?
         .as_ref()
         .map(|r| get_i64(r, 0))
         .unwrap_or(0);
@@ -482,9 +490,10 @@ async fn reports(
 async fn reports_all(
     State(s): State<AppState>,
     u: AdminUser,
+    lang: Lang,
     Query(f): Query<HashMap<String, String>>,
 ) -> ApiResult {
-    let mut value = reports(State(s), u, Query(f)).await?.0;
+    let mut value = reports(State(s), u, lang, Query(f)).await?.0;
     let c = value["items"].clone();
     value["items"] = c;
     Ok(Json(value))
@@ -492,24 +501,25 @@ async fn reports_all(
 async fn activity(
     State(s): State<AppState>,
     _: AdminUser,
+    lang: Lang,
     Query(f): Query<HashMap<String, String>>,
 ) -> ApiResult {
-    let c = s.connect().map_err(|_| db_error())?;
+    let c = s.connect().map_err(|_| db_error(lang))?;
     let mut counts = c.query(
         "SELECT COUNT(*), COALESCE(SUM(CASE WHEN lower(action)='login' THEN 1 ELSE 0 END),0), COALESCE(SUM(CASE WHEN lower(action) IN ('create','add','register') THEN 1 ELSE 0 END),0), COALESCE(SUM(CASE WHEN lower(action) IN ('update','edit','delete','remove') THEN 1 ELSE 0 END),0), COALESCE(SUM(CASE WHEN lower(action) IN ('verify','approve','reject') THEN 1 ELSE 0 END),0) FROM activity_logs WHERE hidden_at IS NULL",
         (),
-    ).await.map_err(|_| db_error())?;
-    let counts = counts.next().await.map_err(|_| db_error())?;
+    ).await.map_err(|_| db_error(lang))?;
+    let counts = counts.next().await.map_err(|_| db_error(lang))?;
     let summary = json!({"total":counts.as_ref().map(|r|get_i64(r,0)).unwrap_or(0),"login":counts.as_ref().map(|r|get_i64(r,1)).unwrap_or(0),"create":counts.as_ref().map(|r|get_i64(r,2)).unwrap_or(0),"changes":counts.as_ref().map(|r|get_i64(r,3)).unwrap_or(0),"decisions":counts.as_ref().map(|r|get_i64(r,4)).unwrap_or(0)});
-    let (date_sql, date_values, _, _) = activity_time_filter(&f)?;
+    let (date_sql, date_values, _, _) = activity_time_filter(lang, &f)?;
     let activity_sql = format!("SELECT al.id,al.user_name,al.user_role,al.user_identifier,al.action,al.entity_id,al.entity_name,al.before_data,al.after_data,al.occurred_at,al.user_id,coalesce(u.name,al.user_name,''),coalesce(u.email,al.user_identifier,''),coalesce(u.role,al.user_role,'') FROM activity_logs al LEFT JOIN users u ON u.id=al.user_id WHERE al.hidden_at IS NULL{date_sql} ORDER BY al.occurred_at DESC");
-    let mut q=c.query(&activity_sql, date_values).await.map_err(|_|db_error())?;
+    let mut q=c.query(&activity_sql, date_values).await.map_err(|_|db_error(lang))?;
     let search = f
         .get("search")
         .map(|v| v.trim().to_lowercase())
         .unwrap_or_default();
     let mut all = vec![];
-    while let Some(r) = q.next().await.map_err(|_| db_error())? {
+    while let Some(r) = q.next().await.map_err(|_| db_error(lang))? {
         let action = get_text(&r, 4);
         let occurred_at = get_text(&r, 9);
         if !search.is_empty()
@@ -546,15 +556,16 @@ async fn activity(
 async fn activity_detail(
     State(s): State<AppState>,
     _: AdminUser,
+    lang: Lang,
     Path(id): Path<i64>,
 ) -> ApiResult {
-    let c = s.connect().map_err(|_| db_error())?;
-    let mut q=c.query("SELECT al.id,al.user_id,coalesce(u.name,al.user_name,''),coalesce(u.role,al.user_role,''),coalesce(u.email,al.user_identifier,''),al.action,al.entity_id,al.entity_name,al.before_data,al.after_data,al.occurred_at FROM activity_logs al LEFT JOIN users u ON u.id=al.user_id WHERE al.id=? AND al.hidden_at IS NULL",[id]).await.map_err(|_|db_error())?;
+    let c = s.connect().map_err(|_| db_error(lang))?;
+    let mut q=c.query("SELECT al.id,al.user_id,coalesce(u.name,al.user_name,''),coalesce(u.role,al.user_role,''),coalesce(u.email,al.user_identifier,''),al.action,al.entity_id,al.entity_name,al.before_data,al.after_data,al.occurred_at FROM activity_logs al LEFT JOIN users u ON u.id=al.user_id WHERE al.id=? AND al.hidden_at IS NULL",[id]).await.map_err(|_|db_error(lang))?;
     let r = q
         .next()
         .await
-        .map_err(|_| db_error())?
-        .ok_or_else(not_found)?;
+        .map_err(|_| db_error(lang))?
+        .ok_or_else(|| not_found(lang))?;
     Ok(Json(
         json!({"activity":{"id":get_i64(&r,0),"userId":get_i64(&r,1),"userName":get_text(&r,2),"userRole":get_text(&r,3),"userIdentifier":get_text(&r,4),"action":get_text(&r,5),"entityId":get_i64(&r,6),"entityName":get_text(&r,7),"beforeData":json_text(r.get::<String>(8).ok()),"afterData":json_text(r.get::<String>(9).ok()),"occurredAt":get_text(&r,10)}}),
     ))
@@ -562,69 +573,71 @@ async fn activity_detail(
 async fn activity_delete(
     State(s): State<AppState>,
     u: AdminUser,
+    lang: Lang,
     Path(id): Path<i64>,
 ) -> ApiResult {
-    let c = s.connect().map_err(|_| db_error())?;
-    if c.execute("UPDATE activity_logs SET hidden_at=datetime('now'),hidden_by=? WHERE id=? AND hidden_at IS NULL",params![u.0.id,id]).await.map_err(|_|db_error())?==0{return Err(not_found())}
-    Ok(Json(json!({"message":"Aktivitas berhasil disembunyikan."})))
+    let c = s.connect().map_err(|_| db_error(lang))?;
+    if c.execute("UPDATE activity_logs SET hidden_at=datetime('now'),hidden_by=? WHERE id=? AND hidden_at IS NULL",params![u.0.id,id]).await.map_err(|_|db_error(lang))?==0{return Err(not_found(lang))}
+    Ok(Json(json!({"message":t(lang,"Aktivitas berhasil disembunyikan.")})))
 }
-async fn settings(State(s): State<AppState>, u: AdminUser) -> ApiResult {
-    let c = s.connect().map_err(|_| db_error())?;
-    let mut q=c.query("SELECT u.name,u.email,u.name,u.role,coalesce(p.photo,'') FROM users u LEFT JOIN student_profiles p ON p.user_id=u.id WHERE u.id=?",[u.0.id]).await.map_err(|_|db_error())?;
-    let account = q.next().await.map_err(|_| db_error())?.map(|x| json!({"name":get_text(&x,0),"email":get_text(&x,1),"username":get_text(&x,2),"role":get_text(&x,3),"photo":get_text(&x,4)})).unwrap_or_else(|| json!({"name":"","email":"","username":"","role":"admin","photo":""}));
-    let mut q=c.query("SELECT language FROM admin_account_preferences WHERE user_id=?",[u.0.id]).await.map_err(|_|db_error())?;
-    let r = q.next().await.map_err(|_| db_error())?;
+async fn settings(State(s): State<AppState>, u: AdminUser, lang: Lang) -> ApiResult {
+    let c = s.connect().map_err(|_| db_error(lang))?;
+    let mut q=c.query("SELECT u.name,u.email,u.name,u.role,coalesce(p.photo,'') FROM users u LEFT JOIN student_profiles p ON p.user_id=u.id WHERE u.id=?",[u.0.id]).await.map_err(|_|db_error(lang))?;
+    let account = q.next().await.map_err(|_| db_error(lang))?.map(|x| json!({"name":get_text(&x,0),"email":get_text(&x,1),"username":get_text(&x,2),"role":get_text(&x,3),"photo":get_text(&x,4)})).unwrap_or_else(|| json!({"name":"","email":"","username":"","role":"admin","photo":""}));
+    let mut q=c.query("SELECT language FROM admin_account_preferences WHERE user_id=?",[u.0.id]).await.map_err(|_|db_error(lang))?;
+    let r = q.next().await.map_err(|_| db_error(lang))?;
     let preferences = json!({"language":r.as_ref().map(|x|get_text(x,0)).unwrap_or("id".into())});
     Ok(Json(json!({"account":account,"preferences":preferences})))
 }
-async fn preferences(State(s): State<AppState>, u: AdminUser, Json(b): Json<Value>) -> ApiResult {
-    let lang = b["language"].as_str().unwrap_or("id");
-    if !["id", "en"].contains(&lang) {
-        return Err(bad("Preferensi tidak valid."));
+async fn preferences(State(s): State<AppState>, u: AdminUser, lang: Lang, Json(b): Json<Value>) -> ApiResult {
+    let language = b["language"].as_str().unwrap_or("id");
+    if !["id", "en"].contains(&language) {
+        return Err(bad(lang, "Preferensi tidak valid."));
     }
-    let c = s.connect().map_err(|_| db_error())?;
-    c.execute("INSERT INTO admin_account_preferences(user_id,language) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET language=excluded.language,updated_at=datetime('now')",params![u.0.id,lang]).await.map_err(|_|db_error())?;
-    Ok(Json(json!({"preferences":{"language":lang}})))
+    let c = s.connect().map_err(|_| db_error(lang))?;
+    c.execute("INSERT INTO admin_account_preferences(user_id,language) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET language=excluded.language,updated_at=datetime('now')",params![u.0.id,language]).await.map_err(|_|db_error(lang))?;
+    Ok(Json(json!({"preferences":{"language":language}})))
 }
-async fn password(State(s): State<AppState>, u: AdminUser, Json(b): Json<Value>) -> ApiResult {
+async fn password(State(s): State<AppState>, u: AdminUser, lang: Lang, Json(b): Json<Value>) -> ApiResult {
     let old = b["currentPassword"].as_str().unwrap_or("");
     let new = b["newPassword"].as_str().unwrap_or("");
     if new.len() < 8 || new.len() > 72 {
-        return Err(bad("Kata sandi baru tidak valid."));
+        return Err(bad(lang, "Kata sandi baru tidak valid."));
     }
-    let c = s.connect().map_err(|_| db_error())?;
+    let c = s.connect().map_err(|_| db_error(lang))?;
     let mut q = c
         .query("SELECT password_hash FROM users WHERE id=?", [u.0.id])
         .await
-        .map_err(|_| db_error())?;
+        .map_err(|_| db_error(lang))?;
     let r = q
         .next()
         .await
-        .map_err(|_| db_error())?
-        .ok_or_else(not_found)?;
+        .map_err(|_| db_error(lang))?
+        .ok_or_else(|| not_found(lang))?;
     if !verify(old, &get_text(&r, 0)).unwrap_or(false) {
-        return Err(bad("Kata sandi lama tidak sesuai."));
+        return Err(bad(lang, "Kata sandi lama tidak sesuai."));
     }
-    let h = hash(new, DEFAULT_COST).map_err(|_| db_error())?;
+    let h = hash(new, DEFAULT_COST).map_err(|_| db_error(lang))?;
     c.execute(
         "UPDATE users SET password_hash=?,updated_at=datetime('now') WHERE id=?",
         params![h, u.0.id],
     )
     .await
-    .map_err(|_| db_error())?;
-    Ok(Json(json!({"message":"Kata sandi berhasil diperbarui."})))
+    .map_err(|_| db_error(lang))?;
+    Ok(Json(json!({"message":t(lang,"Kata sandi berhasil diperbarui.")})))
 }
 async fn organizations(
     State(s): State<AppState>,
     _: AdminUser,
+    lang: Lang,
     Query(f): Query<HashMap<String, String>>,
 ) -> ApiResult {
-    let c = s.connect().map_err(|_| db_error())?;
-    let mut q=c.query("SELECT o.id,u.name,u.nim,o.organization_name,o.position,o.start_date,o.end_date,o.description,o.documentation FROM student_organizations o JOIN users u ON u.id=o.user_id ORDER BY o.start_date DESC",()).await.map_err(|_|db_error())?;
+    let c = s.connect().map_err(|_| db_error(lang))?;
+    let mut q=c.query("SELECT o.id,u.name,u.nim,o.organization_name,o.position,o.start_date,o.end_date,o.description,o.documentation FROM student_organizations o JOIN users u ON u.id=o.user_id ORDER BY o.start_date DESC",()).await.map_err(|_|db_error(lang))?;
     let today = chrono::Utc::now().format("%Y-%m-%d").to_string();
     let mut all = vec![];
     let mut positions = vec![];
-    while let Some(r) = q.next().await.map_err(|_| db_error())? {
+    while let Some(r) = q.next().await.map_err(|_| db_error(lang))? {
         let pos = get_text(&r, 4);
         positions.push(pos.clone());
         let name = get_text(&r, 3);
@@ -668,13 +681,14 @@ async fn organizations(
 async fn trainings(
     State(s): State<AppState>,
     _: AdminUser,
+    lang: Lang,
     Query(f): Query<HashMap<String, String>>,
 ) -> ApiResult {
-    let c = s.connect().map_err(|_| db_error())?;
-    let mut q=c.query("SELECT t.id,u.name,u.nim,t.name,t.type,t.organizer,t.activity_date,t.description,t.certificate FROM student_trainings t JOIN users u ON u.id=t.user_id ORDER BY t.activity_date DESC",()).await.map_err(|_|db_error())?;
+    let c = s.connect().map_err(|_| db_error(lang))?;
+    let mut q=c.query("SELECT t.id,u.name,u.nim,t.name,t.type,t.organizer,t.activity_date,t.description,t.certificate FROM student_trainings t JOIN users u ON u.id=t.user_id ORDER BY t.activity_date DESC",()).await.map_err(|_|db_error(lang))?;
     let mut all = vec![];
     let (mut organizers, mut years) = (vec![], vec![]);
-    while let Some(r) = q.next().await.map_err(|_| db_error())? {
+    while let Some(r) = q.next().await.map_err(|_| db_error(lang))? {
         let name = get_text(&r, 3);
         let typ = get_text(&r, 4);
         let org = get_text(&r, 5);
@@ -720,9 +734,9 @@ async fn filtered_values(c: &libsql::Connection, sql: &str, values: &[DbValue]) 
     Ok(result)
 }
 
-fn achievement_db_error(context: &str, error: impl std::fmt::Display) -> (StatusCode, Json<Value>) {
+fn achievement_db_error(lang: Lang, context: &str, error: impl std::fmt::Display) -> (StatusCode, Json<Value>) {
     eprintln!("[admin achievements] {context}: {error}");
-    db_error()
+    db_error(lang)
 }
 
 fn achievement_filter(f: &HashMap<String, String>) -> (String, Vec<DbValue>) {
@@ -750,44 +764,46 @@ fn achievement_filter(f: &HashMap<String, String>) -> (String, Vec<DbValue>) {
 async fn admin_achievements(
     State(s): State<AppState>,
     _: AdminUser,
+    lang: Lang,
     Query(f): Query<HashMap<String, String>>,
 ) -> ApiResult {
-    let c = s.connect().map_err(|e| achievement_db_error("connect", e))?;
+    let c = s.connect().map_err(|e| achievement_db_error(lang, "connect", e))?;
     let (where_sql, mut values) = achievement_filter(&f);
     let base = " FROM student_achievements a JOIN users u ON u.id=a.user_id LEFT JOIN student_profiles p ON p.user_id=a.user_id ";
     let filter_values_len = values.len();
-    let mut count_query = c.query(&format!("SELECT COUNT(*){base}WHERE {where_sql}"), values.clone()).await.map_err(|e| achievement_db_error("count query", e))?;
-    let count_row = count_query.next().await.map_err(|e| achievement_db_error("count row", e))?.ok_or_else(db_error)?;
+    let mut count_query = c.query(&format!("SELECT COUNT(*){base}WHERE {where_sql}"), values.clone()).await.map_err(|e| achievement_db_error(lang, "count query", e))?;
+    let count_row = count_query.next().await.map_err(|e| achievement_db_error(lang, "count row", e))?.ok_or_else(|| db_error(lang))?;
     let total = get_i64(&count_row, 0).max(0) as usize;
     let (page, size, pages) = paging(&f, total);
     let order = if f.get("sort").is_some_and(|v| v.eq_ignore_ascii_case("oldest")) { "ASC" } else { "DESC" };
     let data_sql = format!("SELECT a.id,a.name,a.category,a.level,a.organizer,a.activity_date,a.award,a.description,a.status,a.rejection_reason,a.certificate,a.photos,u.name,u.nim,a.created_at,COALESCE(p.study_program,''){base}WHERE {where_sql} ORDER BY a.activity_date {order}, a.id {order} LIMIT ? OFFSET ?");
     values.push(DbValue::Integer(size as i64));
     values.push(DbValue::Integer(((page - 1) * size) as i64));
-    let mut q = c.query(&data_sql, values.clone()).await.map_err(|e| achievement_db_error("data query", e))?;
+    let mut q = c.query(&data_sql, values.clone()).await.map_err(|e| achievement_db_error(lang, "data query", e))?;
     let mut items = vec![];
-    while let Some(r) = q.next().await.map_err(|e| achievement_db_error("data row", e))? {
+    while let Some(r) = q.next().await.map_err(|e| achievement_db_error(lang, "data row", e))? {
         let date = get_text(&r, 5);
         items.push(json!({"id":get_i64(&r,0),"name":get_text(&r,1),"category":get_text(&r,2),"level":get_text(&r,3),"organizer":get_text(&r,4),"activityDate":date,"year":date.get(..4).unwrap_or(""),"award":get_text(&r,6),"description":get_text(&r,7),"status":get_text(&r,8),"rejectionReason":get_text(&r,9),"certificate":json_text(r.get::<String>(10).ok()),"photos":json_text(r.get::<String>(11).ok()),"studentName":get_text(&r,12),"nim":get_text(&r,13),"study_program":get_text(&r,15),"submittedAt":get_text(&r,14)}));
     }
-    let categories = filtered_values(&c, &format!("SELECT DISTINCT a.category{base}WHERE {where_sql} ORDER BY a.category"), &values[..filter_values_len]).await.map_err(|e| achievement_db_error("categories query", e))?;
-    let years = filtered_values(&c, &format!("SELECT DISTINCT substr(a.activity_date,1,4){base}WHERE {where_sql} ORDER BY 1 DESC"), &values[..filter_values_len]).await.map_err(|e| achievement_db_error("years query", e))?;
-    let statuses = filtered_values(&c, &format!("SELECT a.status{base}WHERE {where_sql}"), &values[..filter_values_len]).await.map_err(|e| achievement_db_error("statuses query", e))?;
+    let categories = filtered_values(&c, &format!("SELECT DISTINCT a.category{base}WHERE {where_sql} ORDER BY a.category"), &values[..filter_values_len]).await.map_err(|e| achievement_db_error(lang, "categories query", e))?;
+    let years = filtered_values(&c, &format!("SELECT DISTINCT substr(a.activity_date,1,4){base}WHERE {where_sql} ORDER BY 1 DESC"), &values[..filter_values_len]).await.map_err(|e| achievement_db_error(lang, "years query", e))?;
+    let statuses = filtered_values(&c, &format!("SELECT a.status{base}WHERE {where_sql}"), &values[..filter_values_len]).await.map_err(|e| achievement_db_error(lang, "statuses query", e))?;
     let summary = json!({"total":total,"Verified":statuses.iter().filter(|v| v.as_str() == "Verified").count(),"Pending":statuses.iter().filter(|v| v.as_str() == "Pending").count(),"Rejected":statuses.iter().filter(|v| v.as_str() == "Rejected").count(),"categories":categories.len()});
     Ok(Json(json!({"items":items,"total":total,"page":page,"pages":pages,"pageSize":size,"summary":summary,"categories":categories,"years":years,"programs":vec!["Agribisnis","Matematika","Fisika","Kimia","Biologi","Sistem Informasi","Teknik Informatika","Teknik Pertambangan","Magister Agribisnis","Magister Teknologi Informasi"]})))
 }
 async fn admin_achievement_detail(
     State(s): State<AppState>,
     _: AdminUser,
+    lang: Lang,
     Path(id): Path<i64>,
 ) -> ApiResult {
-    let c = s.connect().map_err(|_| db_error())?;
-    let mut q=c.query("SELECT a.id,a.name,a.category,a.level,a.organizer,a.activity_date,a.award,a.description,a.status,a.rejection_reason,a.certificate,a.photos,u.name,u.nim FROM student_achievements a JOIN users u ON u.id=a.user_id WHERE a.id=?",[id]).await.map_err(|_|db_error())?;
+    let c = s.connect().map_err(|_| db_error(lang))?;
+    let mut q=c.query("SELECT a.id,a.name,a.category,a.level,a.organizer,a.activity_date,a.award,a.description,a.status,a.rejection_reason,a.certificate,a.photos,u.name,u.nim FROM student_achievements a JOIN users u ON u.id=a.user_id WHERE a.id=?",[id]).await.map_err(|_|db_error(lang))?;
     let r = q
         .next()
         .await
-        .map_err(|_| db_error())?
-        .ok_or_else(not_found)?;
+        .map_err(|_| db_error(lang))?
+        .ok_or_else(|| not_found(lang))?;
     Ok(Json(
         json!({"achievement":{"id":get_i64(&r,0),"name":get_text(&r,1),"category":get_text(&r,2),"level":get_text(&r,3),"organizer":get_text(&r,4),"activityDate":get_text(&r,5),"award":get_text(&r,6),"description":get_text(&r,7),"status":get_text(&r,8),"rejectionReason":get_text(&r,9),"certificate":json_text(r.get::<String>(10).ok()),"photos":json_text(r.get::<String>(11).ok()),"studentName":get_text(&r,12),"nim":get_text(&r,13)}}),
     ))
@@ -795,15 +811,16 @@ async fn admin_achievement_detail(
 async fn organization_detail(
     State(s): State<AppState>,
     _: AdminUser,
+    lang: Lang,
     Path(id): Path<i64>,
 ) -> ApiResult {
-    let c = s.connect().map_err(|_| db_error())?;
-    let mut q=c.query("SELECT o.id,u.name,u.nim,o.organization_name,o.position,o.start_date,o.end_date,o.description,o.documentation FROM student_organizations o JOIN users u ON u.id=o.user_id WHERE o.id=?",[id]).await.map_err(|_|db_error())?;
+    let c = s.connect().map_err(|_| db_error(lang))?;
+    let mut q=c.query("SELECT o.id,u.name,u.nim,o.organization_name,o.position,o.start_date,o.end_date,o.description,o.documentation FROM student_organizations o JOIN users u ON u.id=o.user_id WHERE o.id=?",[id]).await.map_err(|_|db_error(lang))?;
     let r = q
         .next()
         .await
-        .map_err(|_| db_error())?
-        .ok_or_else(not_found)?;
+        .map_err(|_| db_error(lang))?
+        .ok_or_else(|| not_found(lang))?;
     let end = r.get::<String>(6).ok();
     let today = chrono::Utc::now().format("%Y-%m-%d").to_string();
     let desc = get_text(&r, 7);
@@ -814,15 +831,16 @@ async fn organization_detail(
 async fn training_detail(
     State(s): State<AppState>,
     _: AdminUser,
+    lang: Lang,
     Path(id): Path<i64>,
 ) -> ApiResult {
-    let c = s.connect().map_err(|_| db_error())?;
-    let mut q=c.query("SELECT t.id,u.name,u.nim,t.name,t.type,t.organizer,t.activity_date,t.description,t.certificate FROM student_trainings t JOIN users u ON u.id=t.user_id WHERE t.id=?",[id]).await.map_err(|_|db_error())?;
+    let c = s.connect().map_err(|_| db_error(lang))?;
+    let mut q=c.query("SELECT t.id,u.name,u.nim,t.name,t.type,t.organizer,t.activity_date,t.description,t.certificate FROM student_trainings t JOIN users u ON u.id=t.user_id WHERE t.id=?",[id]).await.map_err(|_|db_error(lang))?;
     let r = q
         .next()
         .await
-        .map_err(|_| db_error())?
-        .ok_or_else(not_found)?;
+        .map_err(|_| db_error(lang))?
+        .ok_or_else(|| not_found(lang))?;
     Ok(Json(
         json!({"training":{"id":get_i64(&r,0),"studentName":get_text(&r,1),"nim":get_text(&r,2),"name":get_text(&r,3),"type":get_text(&r,4),"organizer":get_text(&r,5),"activityDate":get_text(&r,6),"description":get_text(&r,7),"certificate":json_text(r.get::<String>(8).ok())}}),
     ))
@@ -830,34 +848,37 @@ async fn training_detail(
 async fn admin_favorites(
     State(s): State<AppState>,
     u: AdminUser,
+    lang: Lang,
     Query(f): Query<HashMap<String, String>>,
 ) -> ApiResult {
-    admin_favorite_query(s, u, f, false).await
+    admin_favorite_query(s, u, f, false, lang).await
 }
 async fn admin_favorites_discover(
     State(s): State<AppState>,
     u: AdminUser,
+    lang: Lang,
     Query(f): Query<HashMap<String, String>>,
 ) -> ApiResult {
-    admin_favorite_query(s, u, f, true).await
+    admin_favorite_query(s, u, f, true, lang).await
 }
 async fn admin_favorite_query(
     s: AppState,
     u: AdminUser,
     f: HashMap<String, String>,
     discover: bool,
+    lang: Lang,
 ) -> ApiResult {
-    let c = s.connect().map_err(|_| db_error())?;
+    let c = s.connect().map_err(|_| db_error(lang))?;
     let sql = if discover {
         "SELECT u.id,u.name,u.nim,COALESCE(p.study_program,''),COALESCE(p.photo,''),(SELECT COUNT(*) FROM student_achievements a WHERE a.user_id=u.id AND a.status='Verified'),EXISTS(SELECT 1 FROM student_portfolio_favorites f WHERE f.student_id=? AND f.portfolio_owner_id=u.id) FROM users u JOIN student_portfolio_settings v ON v.user_id=u.id LEFT JOIN student_profiles p ON p.user_id=u.id WHERE u.role='mahasiswa' AND v.visibility='public' ORDER BY u.name"
     } else {
         "SELECT u.id,u.name,u.nim,COALESCE(p.study_program,''),COALESCE(p.photo,''),(SELECT COUNT(*) FROM student_achievements a WHERE a.user_id=u.id AND a.status='Verified'),1 FROM student_portfolio_favorites f JOIN users u ON u.id=f.portfolio_owner_id LEFT JOIN student_profiles p ON p.user_id=u.id WHERE f.student_id=? ORDER BY f.created_at DESC"
     };
-    let mut q = c.query(sql, [u.0.id]).await.map_err(|_| db_error())?;
+    let mut q = c.query(sql, [u.0.id]).await.map_err(|_| db_error(lang))?;
     let search = f.get("search").cloned().unwrap_or_default().to_lowercase();
     let program = f.get("studyProgram").cloned().unwrap_or_default();
     let mut items = vec![];
-    while let Some(r) = q.next().await.map_err(|_| db_error())? {
+    while let Some(r) = q.next().await.map_err(|_| db_error(lang))? {
         let name = get_text(&r, 1);
         let nim = get_text(&r, 2);
         let study = get_text(&r, 3);
@@ -879,11 +900,11 @@ async fn admin_favorite_query(
             [u.0.id],
         )
         .await
-        .map_err(|_| db_error())?;
+        .map_err(|_| db_error(lang))?;
     let total = count
         .next()
         .await
-        .map_err(|_| db_error())?
+        .map_err(|_| db_error(lang))?
         .map(|r| get_i64(&r, 0))
         .unwrap_or(0);
     Ok(Json(
@@ -900,9 +921,10 @@ async fn admin_favorite_query(
 async fn admin_favorite_add(
     State(s): State<AppState>,
     u: AdminUser,
+    lang: Lang,
     Json(b): Json<Value>,
 ) -> ApiResult {
-    let c = s.connect().map_err(|_| db_error())?;
+    let c = s.connect().map_err(|_| db_error(lang))?;
     let nim = b["nim"].as_str().unwrap_or("");
     let mut q = c
         .query(
@@ -910,32 +932,33 @@ async fn admin_favorite_add(
             [nim],
         )
         .await
-        .map_err(|_| db_error())?;
+        .map_err(|_| db_error(lang))?;
     let r = q
         .next()
         .await
-        .map_err(|_| db_error())?
-        .ok_or_else(not_found)?;
-    c.execute("INSERT INTO student_portfolio_favorites(student_id,portfolio_owner_id) VALUES(?,?) ON CONFLICT DO NOTHING",params![u.0.id,get_i64(&r,0)]).await.map_err(|_|db_error())?;
-    Ok(Json(json!({"message":"Favorit disimpan."})))
+        .map_err(|_| db_error(lang))?
+        .ok_or_else(|| not_found(lang))?;
+    c.execute("INSERT INTO student_portfolio_favorites(student_id,portfolio_owner_id) VALUES(?,?) ON CONFLICT DO NOTHING",params![u.0.id,get_i64(&r,0)]).await.map_err(|_|db_error(lang))?;
+    Ok(Json(json!({"message":t(lang,"Favorit disimpan.")})))
 }
 async fn admin_favorite_delete(
     State(s): State<AppState>,
     u: AdminUser,
+    lang: Lang,
     Path(id): Path<i64>,
 ) -> ApiResult {
-    let c = s.connect().map_err(|_| db_error())?;
+    let c = s.connect().map_err(|_| db_error(lang))?;
     if c.execute(
         "DELETE FROM student_portfolio_favorites WHERE student_id=? AND portfolio_owner_id=?",
         params![u.0.id, id],
     )
     .await
-    .map_err(|_| db_error())?
+    .map_err(|_| db_error(lang))?
         == 0
     {
-        return Err(not_found());
+        return Err(not_found(lang));
     }
-    Ok(Json(json!({"message":"Favorit dihapus."})))
+    Ok(Json(json!({"message":t(lang,"Favorit dihapus.")})))
 }
 
 #[cfg(test)]
@@ -960,7 +983,7 @@ mod tests {
         connection.execute("INSERT INTO activity_logs(id,user_id,user_name,user_role,user_identifier,action,entity_name,occurred_at) VALUES(101,1,'Admin','admin','admin@example.test','login','Login','2026-12-17 20:39:00'),(102,1,'Admin','admin','admin@example.test','login','Login','2026-12-18 16:59:59'),(103,1,'Admin','admin','admin@example.test','login','Login','2026-12-18T17:00:00Z')", ()).await.unwrap();
         async fn ids(connection: &libsql::Connection, start: &str, end: &str) -> Vec<i64> {
             let filters = HashMap::from([(String::from("startDate"), start.into()), (String::from("endDate"), end.into())]);
-            let (date_sql, values, _, _) = activity_time_filter(&filters).unwrap();
+            let (date_sql, values, _, _) = activity_time_filter(Lang::Id, &filters).unwrap();
             let mut rows = connection.query(&format!("SELECT id FROM activity_logs al WHERE 1=1{date_sql} ORDER BY id"), values).await.unwrap();
             let mut result = Vec::new();
             while let Some(row) = rows.next().await.unwrap() { result.push(get_i64(&row, 0)); }

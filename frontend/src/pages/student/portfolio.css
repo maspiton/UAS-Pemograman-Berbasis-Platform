@@ -53,6 +53,42 @@
   margin: 0 0 22px;
   font-size: 14px;
 }
+.portfolio-private-notice {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.portfolio-unavailable {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  max-width: 620px;
+  margin: 8vh auto 0;
+  padding: 38px 28px;
+  border: 1px solid var(--color-line);
+  border-radius: 16px;
+  background: var(--color-surface);
+  text-align: center;
+}
+.portfolio-unavailable-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--color-surface-muted);
+  color: var(--color-primary);
+}
+.portfolio-unavailable h1 {
+  margin: 4px 0 0;
+  font-size: clamp(24px, 3vw, 32px);
+  letter-spacing: -0.03em;
+}
+.portfolio-unavailable p {
+  margin: 0;
+  color: var(--color-ink-muted);
+  line-height: 1.65;
+}
 .portfolio-loading-card {
   min-height: 360px;
   box-sizing: border-box;

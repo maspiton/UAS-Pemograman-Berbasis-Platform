@@ -1,8 +1,9 @@
+import { translate } from '../../utils/i18n.js';
 import { useEffect, useRef } from 'react';
 import { LogOut } from 'lucide-react';
 
 export default function LogoutConfirmation({ onCancel, onConfirm, idPrefix, language = 'id' }) {
-  const english = language === 'en';
+  const t = text => translate(language, text);
   const dialogRef = useRef(null);
 
   useEffect(() => {
@@ -25,11 +26,11 @@ export default function LogoutConfirmation({ onCancel, onConfirm, idPrefix, lang
       className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-line bg-surface p-6 text-ink-strong backdrop:bg-primary/40"
     >
       <span className="mb-5 grid size-12 place-items-center rounded-xl bg-accent text-primary"><LogOut size={24} aria-hidden="true" /></span>
-      <h2 id={`${idPrefix}-logout-title`} className="text-[20px] font-semibold tracking-tight">{english ? 'Log out of your account?' : 'Keluar dari akun?'}</h2>
-      <p id={`${idPrefix}-logout-description`} className="mt-3 text-[14px] leading-6 text-ink-muted">{english ? 'This will end your session. Make sure your changes are saved before logging out.' : 'Anda akan mengakhiri sesi ini. Pastikan perubahan Anda sudah disimpan sebelum keluar.'}</p>
+      <h2 id={`${idPrefix}-logout-title`} className="text-[20px] font-semibold tracking-tight">{t('Keluar dari akun?')}</h2>
+      <p id={`${idPrefix}-logout-description`} className="mt-3 text-[14px] leading-6 text-ink-muted">{t('Anda akan mengakhiri sesi ini. Pastikan perubahan Anda sudah disimpan sebelum keluar.')}</p>
       <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row">
-        <button type="button" autoFocus onClick={onCancel} className="min-h-11 flex-1 rounded-lg border border-line bg-surface px-4 py-3 text-[14px] font-semibold text-primary transition-colors hover:bg-surface-muted">{english ? 'Cancel' : 'Batal'}</button>
-        <button type="button" onClick={onConfirm} className="min-h-11 flex-1 rounded-lg border border-primary bg-primary px-4 py-3 text-[14px] font-semibold text-white transition-colors hover:border-accent hover:bg-accent hover:text-primary">{english ? 'Yes, log out' : 'Ya, keluar'}</button>
+        <button type="button" autoFocus onClick={onCancel} className="min-h-11 flex-1 rounded-lg border border-line bg-surface px-4 py-3 text-[14px] font-semibold text-primary transition-colors hover:bg-surface-muted">{t('Batal')}</button>
+        <button type="button" onClick={onConfirm} className="min-h-11 flex-1 rounded-lg border border-primary bg-primary px-4 py-3 text-[14px] font-semibold text-white transition-colors hover:border-accent hover:bg-accent hover:text-primary">{t('Ya, keluar')}</button>
       </div>
     </dialog>
   );

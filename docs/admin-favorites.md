@@ -12,7 +12,7 @@ Voice: factual academic Indonesian/English; short action labels and explicit loa
 - `DELETE /api/admin/favorites/:id` removes only the authenticated administrator's favorite association, not student records.
 - Existing `student_portfolio_favorites.student_id` is a foreign key to `users`, without a student-role constraint; the administrator ID is used as the collection owner. No migration required. Student favorite endpoints and UI are unchanged.
 - Both endpoints enforce admin authentication, bind SQL parameters, validate filters/IDs and omit certificate bytes.
-- The existing `/portfolio/:nim` screen is opened in a new tab. Existing public/restricted/private rules remain unchanged; favoriting never grants access.
+- The existing `/portfolio/:nim` screen is opened in a new tab. Existing public/private rules remain unchanged; favoriting never grants access. Admin-only totals and saved lists may include private portfolios because administrators already have administrative access to all student records.
 - This page lists/removes previously saved associations. It does not introduce a new Add Favorite action elsewhere, in accordance with the requested scope.
 
 ## Carousel

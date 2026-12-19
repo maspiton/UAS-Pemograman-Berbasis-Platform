@@ -1,3 +1,5 @@
+import { translate } from './i18n.js';
+
 // Dashboard-only copy: does not change the language of other student pages.
 const english = {
   'Halo': 'Hello', 'Mahasiswa': 'Student',
@@ -43,4 +45,4 @@ const english = {
   'Tanpa kategori': 'Uncategorized',
 };
 
-export const dashboardText = (language, text) => language === 'en' ? english[text] || text : text;
+export const dashboardText = (language, text) => language === 'en' ? english[text] || translate(language, text) : text;

@@ -1,9 +1,9 @@
 import { Award, Trophy } from 'lucide-react';
-import { downloadAchievementFile, formatAchievementDate } from '../../utils/studentAchievements.js';
+import { achievementStatusLabel, downloadAchievementFile, formatAchievementDate } from '../../utils/studentAchievements.js';
 import AchievementCertificate from './AchievementCertificate.jsx';
 
-export function AchievementStatus({ value }) {
-  return <span className={`achievement-status achievement-status-${value.toLowerCase()}`}><span aria-hidden="true" />{value}</span>;
+export function AchievementStatus({ value, label = value }) {
+  return <span className={`achievement-status achievement-status-${value.toLowerCase()}`}><span aria-hidden="true" />{label}</span>;
 }
 
 export default function AchievementDetail({ achievement, t, language, onEdit, onClose }) {
@@ -20,7 +20,7 @@ export default function AchievementDetail({ achievement, t, language, onEdit, on
       <section className="achievement-detail-card achievement-detail-identity">
         <Trophy size={26} aria-hidden="true" />
         <h3>{achievement.name}</h3>
-        <AchievementStatus value={achievement.status} />
+        <AchievementStatus value={achievement.status} label={t(achievementStatusLabel(achievement.status))} />
       </section>
       <section className="achievement-detail-card achievement-detail-award">
         <Award size={26} aria-hidden="true" />

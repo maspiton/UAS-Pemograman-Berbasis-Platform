@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { CalendarDays, ChevronDown } from 'lucide-react';
 import { decadeYears } from '../../utils/adminAchievements.js';
+import { useLanguage } from '../../contexts/LanguageContext.jsx';
 import './YearPicker.css';
 
 export default function YearPicker({ value = '', onChange, allLabel = 'Semua tahun', ariaLabel = 'Tahun', id, className = '' }) {
+  const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const [decade, setDecade] = useState(() => Math.floor((Number(value) || new Date().getFullYear()) / 10) * 10);
   const ref = useRef(null);
@@ -28,7 +30,7 @@ export default function YearPicker({ value = '', onChange, allLabel = 'Semua tah
       <CalendarDays size={16} aria-hidden="true" /><span>{value || allLabel}</span><ChevronDown size={16} aria-hidden="true" />
     </button>
     {open && <div className="year-picker-popover" role="dialog" aria-label={ariaLabel}>
-      <div className="year-picker-heading"><button type="button" aria-label="Previous decade" disabled={decade <= 1900} onClick={() => setDecade(current => Math.max(1900, current - 10))}>‹</button><strong>{decade}–{decade + 9}</strong><button type="button" aria-label="Next decade" onClick={() => setDecade(current => current + 10)}>›</button></div>
+      <div className="year-picker-heading"><button type="button" aria-label={t('Dekade sebelumnya')} disabled={decade <= 1900} onClick={() => setDecade(current => Math.max(1900, current - 10))}>‹</button><strong>{decade}–{decade + 9}</strong><button type="button" aria-label={t('Dekade berikutnya')} onClick={() => setDecade(current => current + 10)}>›</button></div>
       <div className="year-picker-grid">{decadeYears(decade, new Date().getFullYear()).map(year => <button type="button" key={year} className={`${year === String(value) ? 'is-selected' : ''} ${year === currentYear ? 'is-current' : ''}`} onClick={() => choose(year)}>{year}</button>)}</div>
       <button type="button" className="year-picker-reset" onClick={() => choose('')}>{allLabel}</button>
     </div>}

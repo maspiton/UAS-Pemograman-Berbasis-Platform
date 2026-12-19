@@ -10,7 +10,7 @@ Voice: informatif dan langsung; istilah akun konsisten, pesan kesalahan menunjuk
 
 - `GET /api/admin/settings`: mengambil identitas dan preferensi admin yang sedang login.
 - `PUT /api/admin/settings/preferences`: menyimpan `language`, `notifications`, dan `compactDisplay` per akun.
-- `PUT /api/admin/settings/password`: memeriksa password lama, memvalidasi password baru, menggunakan bcrypt, menghapus sesi perangkat lain serta tautan reset, dan mempertahankan sesi aktif. Maksimal lima percobaan per 15 menit.
+- `PUT /api/admin/settings/password`: memeriksa password lama, memvalidasi password baru, dan memperbarui hash bcrypt. Pencabutan sesi perangkat lain serta rate limiting lima percobaan per 15 menit belum diimplementasikan.
 - Language switcher dan pilihan bahasa mempratinjau bahasa secara langsung. Tombol Simpan Perubahan menyimpan preferensi ke database.
 - Reset hanya mengembalikan draft preferensi ke bahasa Indonesia, notifikasi aktif, dan tampilan standar; tidak mengubah password atau identitas dan belum menyimpan sampai tombol Simpan Perubahan ditekan.
 - Tampilan ringkas hanya memengaruhi isi Pengaturan, bukan halaman lain.

@@ -1,5 +1,5 @@
 import { Eye, Pencil, Trash2 } from 'lucide-react';
-import { formatAchievementDate } from '../../utils/studentAchievements.js';
+import { achievementStatusLabel, formatAchievementDate } from '../../utils/studentAchievements.js';
 import { AchievementStatus } from './AchievementDetail.jsx';
 
 const columns = ['Prestasi', 'Kategori', 'Tingkat kompetisi', 'Penyelenggara', 'Tanggal kegiatan', 'Penghargaan', 'Status', 'Aksi'];
@@ -22,7 +22,7 @@ export default function AchievementTable({ items, language, opening, onOpen, t }
             <td data-label={t('Penyelenggara')}>{item.organizer}</td>
             <td data-label={t('Tanggal kegiatan')}><time dateTime={item.activityDate}>{formatAchievementDate(item.activityDate, language)}</time></td>
             <td data-label={t('Penghargaan')}>{item.award}</td>
-            <td data-label={t('Status')}><AchievementStatus value={item.status} /></td>
+            <td data-label={t('Status')}><AchievementStatus value={item.status} label={t(achievementStatusLabel(item.status))} /></td>
             <td data-label={t('Aksi')}>
               <div className="achievement-row-actions">{actions.map(({ mode, label, Icon }) => (
                 <button type="button" className="achievement-icon" key={mode}

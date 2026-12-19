@@ -31,3 +31,6 @@ path = "src/bin/migrate.rs"
 [[bin]]
 name = "seed"
 path = "src/bin/seed.rs"
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }

@@ -1,6 +1,16 @@
 export const achievementCategories = ['Akademik', 'Non-akademik', 'Penelitian', 'Kompetisi', 'Organisasi', 'Pelatihan', 'Pengabdian masyarakat'];
 export const achievementLevels = ['Universitas', 'Regional', 'Nasional', 'Internasional'];
 
+const achievementStatusLabels = {
+  Pending: 'Menunggu verifikasi',
+  Verified: 'Terverifikasi',
+  Rejected: 'Ditolak',
+};
+
+export function achievementStatusLabel(status) {
+  return achievementStatusLabels[status] || status;
+}
+
 export const emptyAchievement = {
   name: '', category: '', level: '', organizer: '', activityDate: '', award: '',
   description: '', certificate: null, photos: [],

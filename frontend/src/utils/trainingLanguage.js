@@ -1,3 +1,5 @@
+import { translate } from './i18n.js';
+
 const en = {
   "Pelatihan & Seminar": "Training & Seminars",
   "Catat kegiatan belajar, simpan sertifikat, dan kelola agenda Anda.":
@@ -94,4 +96,4 @@ const en = {
   "Isi berkas tidak valid.": "Invalid file contents.",
 };
 export const trainingText = (language, text) =>
-  language === "en" ? en[text] || text : text;
+  language === "en" ? en[text] || translate(language, text) : text;

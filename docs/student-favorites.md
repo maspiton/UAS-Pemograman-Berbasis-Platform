@@ -9,10 +9,10 @@ Migrasi baru: `backend/db/007_student_favorites.sql`. Jalankan `npm run db:migra
 ## API
 
 - `GET /api/student/favorites?search=&studyProgram=` — daftar terfilter, total seluruh koleksi, pilihan program studi.
-- `POST /api/student/favorites` dengan `{ "nim": "12345678" }` — simpan portofolio mahasiswa lain yang publik atau telah memberi izin kepada pengguna; idempotent.
+- `POST /api/student/favorites` dengan `{ "nim": "12345678" }` — simpan portofolio mahasiswa lain yang sedang publik; idempotent. Portofolio privat ditolak dengan 404.
 - `DELETE /api/student/favorites/:id` — hapus berdasarkan ID pemilik portofolio, terbatas pada koleksi pemilik sesi.
 
-Tombol Lihat Portofolio membuka halaman `/portfolio/:nim` yang sudah ada. Menjadi favorit tidak melewati izin visibilitas portofolio. Pemilik dapat mencabut akses setelah disimpan.
+Tombol Lihat Portofolio membuka halaman `/portfolio/:nim` yang sudah ada. Menjadi favorit tidak melewati aturan visibilitas: saat pemilik mengubah portofolio menjadi privat, item tersebut tidak lagi ditampilkan di tab Portofolio tersimpan dan akses detail langsung oleh akun lain ditolak. Jika pemilik mengubahnya kembali menjadi publik, item akan muncul lagi tanpa perlu menyimpan ulang.
 
 UI penambahan favorit di halaman penelusuran/portofolio belum disisipkan, sesuai batasan hanya mengubah isi Portofolio Favorit. Endpoint simpan siap dipakai oleh fitur tersebut.
 

@@ -1,8 +1,9 @@
+import { translate } from '../../utils/i18n.js';
 import { Languages } from 'lucide-react';
 import './LanguageSwitcher.css';
 
 export default function LanguageSwitcher({ language, onToggle, ariaLabel, disabled = false }) {
-  const label = ariaLabel || (language === 'id' ? 'Ubah bahasa ke Inggris' : 'Change language to Indonesian');
+  const label = ariaLabel || translate(language, language === 'id' ? 'Ubah bahasa ke Inggris' : 'Ubah bahasa ke Indonesia');
   return (
     <button type="button" className="language-switcher" onClick={onToggle} disabled={disabled} aria-label={label} aria-pressed={language === 'en'}>
       <Languages size={18} aria-hidden="true" />

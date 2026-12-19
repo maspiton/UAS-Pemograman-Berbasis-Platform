@@ -1,3 +1,5 @@
+import { translate } from './i18n.js';
+
 const english = {
   'Profil Saya': 'My Profile',
   'Kelola identitas dan informasi akademik Anda.': 'Manage your personal and academic information.',
@@ -34,5 +36,5 @@ const english = {
 export function profileText(language, text) {
   if (language !== 'en' || !text) return text;
   const limit = /^Gunakan maksimal (\d+) karakter\.$/.exec(text);
-  return english[text] || (limit ? `Use no more than ${limit[1]} characters.` : text);
+  return english[text] || (limit ? `Use no more than ${limit[1]} characters.` : translate(language, text));
 }

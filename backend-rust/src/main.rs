@@ -1,6 +1,7 @@
 mod admin;
 mod auth;
 mod db;
+mod i18n;
 mod public;
 mod student;
 

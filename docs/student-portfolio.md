@@ -9,14 +9,14 @@ Jalankan `npm run db:migrate` dari folder `backend` setelah koneksi database dis
 ## Endpoint
 
 - `GET /api/student/portfolio`: data portofolio pemilik, membutuhkan sesi mahasiswa.
-- `PUT /api/student/portfolio/settings`: visibilitas dan daftar email yang diberi akses.
-- `GET /api/portfolios/:nim`: akses sesuai visibilitas; data daftar email tidak dikirim ke pengunjung.
+- `PUT /api/student/settings/preferences`: menyimpan visibilitas `private` atau `public` milik pemilik sesi.
+- `GET /api/portfolios/:nim`: akses sesuai visibilitas `public` atau `private`; pengguna lain menerima 404 untuk portofolio privat.
 - Halaman QR: `/portfolio/:nim`. Hosting produksi perlu fallback SPA ke `index.html`.
 
-Visibilitas bawaan pribadi. Publik dapat dibuka tanpa sesi. Terbatas memerlukan sesi dengan email yang diberi akses, atau sesi pemilik. UI saat ini mendukung satu email penerima, API maksimal 20.
+Visibilitas bawaan privat. Publik dapat dibuka tanpa sesi. Privat hanya dapat dibuka oleh pemilik yang login; pengguna lain dan pengunjung tanpa sesi menerima respons 404. Halaman privat tidak menampilkan tautan atau QR Code untuk dibagikan, dan portofolio privat tidak muncul di penelusuran maupun daftar favorit mahasiswa lain.
 
-PDF menggunakan jsPDF. QR dibuat lokal dengan qrcode, tidak mengirim identitas ke layanan QR eksternal. Data mahasiswa tidak diisi dengan data contoh.
+Ekspor PDF dilakukan sepenuhnya di sisi klien melalui dialog cetak peramban (`window.print()` dan aturan `@media print`); tidak ada generator PDF di backend. QR dibuat lokal dengan qrcode, tidak mengirim identitas ke layanan QR eksternal. Data mahasiswa tidak diisi dengan data contoh.
 
 ## Batasan pengujian
 
-Build dan unit test dapat dijalankan tanpa `.env`. Integrasi database, akses sesi pengguna nyata, pemindaian lintas perangkat dan hasil cetak fisik perlu diverifikasi setelah migrasi dan deployment. PDF saat ini ekspor teks ringkas, belum menyertakan foto, isi sertifikat atau seluruh deskripsi.
+Build dan unit test dapat dijalankan tanpa `.env`. Integrasi database, akses sesi pengguna nyata, pemindaian lintas perangkat dan hasil cetak fisik perlu diverifikasi setelah migrasi dan deployment. Hasil cetak/PDF mengikuti tata letak cetak peramban; hasil akhir bergantung pada dialog cetak dan pengaturan perangkat pengguna.

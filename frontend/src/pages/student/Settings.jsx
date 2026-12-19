@@ -10,7 +10,7 @@ import PreferenceSettings from '../../components/settings/PreferenceSettings.jsx
 import './settings.css';
 
 export default function Settings() {
-  const { language, setLanguage, toggleLanguage } = useLanguage();
+  const { language, setLanguage, applyAccountPreferences } = useLanguage();
   const t = key => settingsText(language, key);
   const [data, setData] = useState(null);
   const [draft, setDraft] = useState(null);
@@ -33,11 +33,18 @@ export default function Settings() {
       const preferences = { ...result.preferences, language: result.preferences.language || languageRef.current };
       setData({ ...result, preferences });
       setDraft(preferences);
+      applyAccountPreferences(result.preferences);
     }).catch(() => { if (active) setLoadError(true); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [reload]);
 
   const dirty = !!draft && (draft.language !== data.preferences.language || draft.visibility !== data.preferences.visibility);
+  function switchLanguage() {
+    const next = language === 'id' ? 'en' : 'id';
+    setDraft(current => (current ? { ...current, language: next } : current));
+    setData(current => (current ? { ...current, preferences: { ...current.preferences, language: next } } : current));
+    setLanguage(next);
+  }
   useEffect(() => {
     if (!dirty) return;
     const warn = event => { event.preventDefault(); event.returnValue = ''; };
@@ -55,7 +62,7 @@ export default function Settings() {
       if (!mounted.current) return;
       setData(current => ({ ...current, preferences }));
       setDraft(preferences);
-      setLanguage(preferences.language);
+      applyAccountPreferences(preferences);
       setNotice({ key: 'preferencesSaved' });
     } catch (error) {
       if (mounted.current) setNotice({ key: 'actionError', error: true });
@@ -72,7 +79,7 @@ export default function Settings() {
   }
 
   return <div className="student-settings" lang={language}>
-    <header className="settings-page-header" data-enter><div><h1>{t('title')}</h1><p>{t('intro')}</p></div><LanguageSwitcher language={language} onToggle={toggleLanguage} ariaLabel={t('switchLanguage')} /></header>
+    <header className="settings-page-header" data-enter><div><h1>{t('title')}</h1><p>{t('intro')}</p></div><LanguageSwitcher language={language} onToggle={switchLanguage} ariaLabel={t('switchLanguage')} /></header>
     {loading ? <div className="settings-load" role="status"><LoaderCircle size={26} className="settings-spinner" />{t('loading')}</div>
       : loadError ? <div className="settings-load" role="alert"><ShieldCheck size={30} /><p>{t('loadError')}</p><button className="settings-button" type="button" onClick={() => setReload(value => value + 1)}>{t('retry')}</button></div>
         : <div className="settings-stack">

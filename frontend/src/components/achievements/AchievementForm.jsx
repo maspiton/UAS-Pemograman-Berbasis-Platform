@@ -18,7 +18,7 @@ export default function AchievementForm({ initial, onSave, onCancel, busy, t }) 
       if (field === 'photos' && selected.length + draft.photos.length > 3) throw new Error('Maksimal 3 foto dokumentasi.');
       const attachments = await Promise.all(selected.map(file => readAchievementFile(file, field === 'photos')));
       setDraft(current => ({ ...current, [field]: field === 'photos' ? [...current.photos, ...attachments] : attachments[0] }));
-    } catch (error) { setMessage(error.message); }
+    } catch (error) { setMessage(t(error.message)); }
     finally { setFileBusy(false); }
   }
   async function submit(event) {
@@ -26,13 +26,13 @@ export default function AchievementForm({ initial, onSave, onCancel, busy, t }) 
     const invalid = validateAchievement(draft);
     setErrors(invalid); setMessage('');
     if (Object.keys(invalid).length) {
-      setMessage('Periksa kembali kolom yang ditandai.');
+      setMessage(t('Periksa kembali kolom yang ditandai.'));
       formRef.current.elements[Object.keys(invalid)[0]]?.focus();
       return;
     }
     try { await onSave(draft); }
     catch (error) {
-      setErrors(error.fields || {}); setMessage(error.message || 'Permintaan gagal. Silakan coba lagi.');
+      setErrors(error.fields || {}); setMessage(error.message || t('Permintaan gagal. Silakan coba lagi.'));
       formRef.current.elements[Object.keys(error.fields || {})[0]]?.focus();
     }
   }

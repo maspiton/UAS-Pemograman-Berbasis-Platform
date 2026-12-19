@@ -4,6 +4,7 @@ import {
   ExternalLink,
   FileText,
   LoaderCircle,
+  LockKeyhole,
   Languages,
   Printer,
   QrCode,
@@ -63,16 +64,19 @@ function SectionHeading({ icon: Icon, title, count }) {
 }
 
 export default function Portfolio({ sharedNim }) {
-  const { language, toggleLanguage } = useLanguage();
+  const { language, t, toggleLanguage } = useLanguage();
   const [data, setData] = useState(empty);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [notice, setNotice] = useState("");
   const [qr, setQr] = useState("");
   const [copyState, setCopyState] = useState("");
   const copyTimer = useRef(null);
-  const t = (id, en) => (language === "en" ? en : id);
   useEffect(() => {
     let active = true;
+    setLoading(true);
+    setLoadError(false);
+    setNotice("");
     api(
       sharedNim ? `portfolios/${sharedNim}` : "student/portfolio",
       null,
@@ -81,22 +85,19 @@ export default function Portfolio({ sharedNim }) {
       .then((result) => {
         if (active) setData({ ...empty, ...result });
       })
-      .catch(
-        () =>
-          active &&
-          setNotice(
-            t(
-              "Portofolio tidak tersedia.",
-              "Portfolio unavailable.",
-            ),
-          ),
-      )
+      .catch((error) => {
+        if (!active) return;
+        setLoadError(true);
+        setData(empty);
+        setNotice(error?.message || "");
+      })
       .finally(() => active && setLoading(false));
     return () => {
       active = false;
     };
   }, [sharedNim]);
   const { profile, achievements, organizations, trainings } = data;
+  const isPrivate = data.visibility === "private";
   const portfolioUrl = `${window.location.origin}/portfolio/${profile.nim || "mahasiswa"}`;
   useEffect(() => {
     QRCode.toDataURL(portfolioUrl, {
@@ -141,25 +142,25 @@ export default function Portfolio({ sharedNim }) {
   const summary = useMemo(
     () => [
       {
-        label: t("Prestasi terverifikasi", "Verified achievements"),
+        label: t("Prestasi terverifikasi"),
         value: achievements.length,
         tone: "dark",
         Icon: Award,
       },
       {
-        label: t("Pengalaman organisasi", "Organization experience"),
+        label: t("Pengalaman organisasi"),
         value: organizations.length,
         tone: "lime",
         Icon: UsersRound,
       },
       {
-        label: t("Pelatihan & seminar", "Training & seminars"),
+        label: t("Pelatihan & seminar"),
         value: trainings.length,
         tone: "dark",
         Icon: BookOpenCheck,
       },
       {
-        label: t("Dokumen pendukung", "Supporting documents"),
+        label: t("Dokumen pendukung"),
         value: [...achievements, ...organizations, ...trainings].filter(
           (item) => item.certificate || item.documentation,
         ).length,
@@ -188,7 +189,24 @@ export default function Portfolio({ sharedNim }) {
       <div className="portfolio-page">
         <div className="portfolio-loading-card" role="status" aria-live="polite">
           <LoaderCircle className="portfolio-spinner" size={30} aria-hidden="true" />
-          <span>{t("Memuat portofolio...", "Loading portfolio...")}</span>
+          <span>{t("Memuat portofolio...")}</span>
+        </div>
+      </div>
+    );
+  if (loadError)
+    return (
+      <div className="portfolio-page" lang={language}>
+        <div className="portfolio-unavailable" role="alert">
+          <span className="portfolio-unavailable-icon">
+            <LockKeyhole size={30} aria-hidden="true" />
+          </span>
+          <h1>{t("Portofolio tidak tersedia")}</h1>
+          <p>
+            {t(notice || "Portofolio ini bersifat privat atau tautannya tidak valid.")}
+          </p>
+          <p>
+            {t("Hubungi pemilik portofolio atau minta mereka mengubah visibilitas menjadi Publik.")}
+          </p>
         </div>
       </div>
     );
@@ -197,24 +215,26 @@ export default function Portfolio({ sharedNim }) {
       <header className="portfolio-header" data-enter>
         <div>
           <p className="portfolio-kicker">
-            {t("PORTOFOLIO MAHASISWA", "STUDENT PORTFOLIO")}
+            {t("PORTOFOLIO MAHASISWA")}
           </p>
-          <h1>{t("Portofolio Digital", "Digital Portfolio")}</h1>
+          <h1>{t("Portofolio Digital")}</h1>
           <p>
-            {t(
-              "Satu ruang profesional untuk menampilkan pencapaian akademik dan pengalaman Anda.",
-              "A professional space for your academic achievements and experience.",
-            )}
+            {t("Satu ruang profesional untuk menampilkan pencapaian akademik dan pengalaman Anda.")}
           </p>
         </div>
-        <LanguageSwitcher language={language} onToggle={toggleLanguage} ariaLabel={t(
-            "Ubah bahasa ke Inggris",
-            "Change language to Indonesian",
-          )} />
+        <LanguageSwitcher language={language} onToggle={toggleLanguage} ariaLabel={t(language === "id" ? "Ubah bahasa ke Inggris" : "Ubah bahasa ke Indonesia")} />
       </header>
       {notice && (
         <p className="portfolio-notice" role="status">
-          {notice}
+          {t(notice)}
+        </p>
+      )}
+      {isPrivate && !sharedNim && (
+        <p className="portfolio-notice portfolio-private-notice" role="status">
+          <LockKeyhole size={16} aria-hidden="true" />
+          <span>
+            {t("Portofolio Anda sedang privat. Hanya Anda yang dapat melihatnya.")}
+          </span>
         </p>
       )}
       <section
@@ -230,31 +250,31 @@ export default function Portfolio({ sharedNim }) {
         </div>
         <div className="portfolio-profile-main">
           <p className="portfolio-kicker">
-            {t("PROFILE SHOWCASE", "PROFILE SHOWCASE")}
+            {t("PROFILE SHOWCASE")}
           </p>
           <h2 id="portfolio-profile-title">
             {profile.name ||
-              t("Nama mahasiswa belum diisi", "Student name not set")}
+              t("Nama mahasiswa belum diisi")}
           </h2>
           <p>
             {profile.nim || "—"} <span>•</span>{" "}
             {profile.studyProgram ||
-              t("Program studi belum diisi", "Study program not set")}
+              t("Program studi belum diisi")}
           </p>
           <p className="portfolio-muted">
-            {profile.faculty || t("Fakultas belum diisi", "Faculty not set")}
+            {profile.faculty || t("Fakultas belum diisi")}
           </p>
         </div>
         <div className="portfolio-contact">
           <span>{profile.email || "—"}</span>
           <span>
-            {profile.phone || t("Kontak belum diisi", "Contact not set")}
+            {profile.phone || t("Kontak belum diisi")}
           </span>
         </div>
       </section>
       <section
         className="portfolio-summary"
-        aria-label={t("Ringkasan pencapaian", "Achievement summary")}
+        aria-label={t("Ringkasan pencapaian")}
       >
         {summary.map(({ label, value, tone, Icon }) => (
           <article className={`portfolio-summary-card ${tone}`} key={label}>
@@ -269,7 +289,7 @@ export default function Portfolio({ sharedNim }) {
           <section className="portfolio-section" aria-labelledby="about-title">
             <SectionHeading
               icon={UserRound}
-              title={t("Tentang Saya", "About Me")}
+              title={t("Tentang Saya")}
             />
             <p className="portfolio-about-text">{profile.bio}</p>
           </section>
@@ -280,7 +300,7 @@ export default function Portfolio({ sharedNim }) {
         >
           <SectionHeading
             icon={Award}
-            title={t("Prestasi Terverifikasi", "Verified Achievements")}
+            title={t("Prestasi Terverifikasi")}
             count={achievements.length}
           />
           {achievements.length ? (
@@ -290,43 +310,40 @@ export default function Portfolio({ sharedNim }) {
                   <div>
                     <h3>{item.name}</h3>
                     <p className="portfolio-muted">
-                      {item.category} · {item.level} · {item.organizer}
+                      {t(item.category)} · {t(item.level)} · {item.organizer}
                     </p>
                   </div>
                   <span className="portfolio-verified">
                     <ShieldCheck size={15} />
-                    Verified
+                    {t('Terverifikasi')}
                   </span>
                   <dl>
                     <div>
-                      <dt>{t("Tanggal kegiatan", "Activity date")}</dt>
+                      <dt>{t("Tanggal kegiatan")}</dt>
                       <dd>{formatDate(item.activityDate, language)}</dd>
                     </div>
                     <div>
-                      <dt>{t("Penghargaan", "Award")}</dt>
+                      <dt>{t("Penghargaan")}</dt>
                       <dd>{item.award}</dd>
                     </div>
                   </dl>
                   <Attachment
                     file={item.certificate}
-                    label={t("Lihat sertifikat", "View certificate")}
+                    label={t("Lihat sertifikat")}
                   />
                 </article>
               ))}
             </div>
           ) : (
             <p className="portfolio-empty">
-              {t(
-                "Belum ada prestasi yang terverifikasi.",
-                "No verified achievements yet.",
-              )}
+              {t("Belum ada prestasi yang terverifikasi.")}
             </p>
           )}
         </section>
         <section className="portfolio-section" aria-labelledby="org-title">
           <SectionHeading
             icon={UsersRound}
-            title={t("Pengalaman Organisasi", "Organization Experience")}
+            title={t("Pengalaman Organisasi")}
             count={organizations.length}
           />
           {organizations.length ? (
@@ -339,36 +356,33 @@ export default function Portfolio({ sharedNim }) {
                     {formatDate(item.startDate, language)} —{" "}
                     {item.endDate
                       ? formatDate(item.endDate, language)
-                      : t("Sekarang", "Present")}
+                      : t("Sekarang")}
                   </p>
                   {item.description && <p>{item.description}</p>}
                   <Attachment
                     file={item.documentation}
-                    label={t("Lihat dokumentasi", "View documentation")}
+                    label={t("Lihat dokumentasi")}
                   />
                 </article>
               ))}
             </div>
           ) : (
             <p className="portfolio-empty">
-              {t(
-                "Belum ada pengalaman organisasi.",
-                "No organization experience yet.",
-              )}
+              {t("Belum ada pengalaman organisasi.")}
             </p>
           )}
         </section>
         <section className="portfolio-section" aria-labelledby="training-title">
           <SectionHeading
             icon={BookOpenCheck}
-            title={t("Pelatihan & Seminar", "Training & Seminars")}
+            title={t("Pelatihan & Seminar")}
             count={trainings.length}
           />
           {trainings.length ? (
             <div className="portfolio-card-grid">
               {trainings.map((item) => (
                 <article className="portfolio-info-card" key={item.id}>
-                  <span className="portfolio-type">{item.type}</span>
+                  <span className="portfolio-type">{t(item.type)}</span>
                   <h3>{item.name}</h3>
                   <p className="portfolio-muted">
                     {item.organizer} · {formatDate(item.activityDate, language)}
@@ -376,58 +390,53 @@ export default function Portfolio({ sharedNim }) {
                   {item.description && <p>{item.description}</p>}
                   <Attachment
                     file={item.certificate}
-                    label={t("Lihat sertifikat", "View certificate")}
+                    label={t("Lihat sertifikat")}
                   />
                 </article>
               ))}
             </div>
           ) : (
             <p className="portfolio-empty">
-              {t(
-                "Belum ada pelatihan atau seminar.",
-                "No training or seminars yet.",
-              )}
+              {t("Belum ada pelatihan atau seminar.")}
             </p>
           )}
         </section>
         <section className="portfolio-actions" aria-labelledby="actions-title">
           <div>
             <SectionHeading
-              icon={QrCode}
-              title={t("Bagikan Portofolio", "Share Portfolio")}
+              icon={isPrivate ? LockKeyhole : QrCode}
+              title={t("Bagikan Portofolio")}
             />
             <p className="portfolio-muted">
-              {t(
-                "Gunakan QR Code atau salin link untuk mengakses halaman portofolio ini.",
-                "Use the QR Code or copy the link to access this portfolio page.",
-              )}
+              {isPrivate
+                ? t("Portofolio privat tidak memiliki tautan atau QR Code yang dapat dibagikan. Ubah visibilitas menjadi Publik di halaman Pengaturan untuk membagikannya.")
+                : t("Gunakan QR Code atau salin link untuk mengakses halaman portofolio ini.")}
             </p>
-            <div className="portfolio-link-row">
-              <input
-                type="text"
-                readOnly
-                value={portfolioUrl}
-                aria-label={t("Link portofolio", "Portfolio link")}
-                onFocus={(event) => event.target.select()}
-              />
-              <button
-                type="button"
-                className={`portfolio-button portfolio-copy-button${copyState === "copied" ? " is-copied" : ""}`}
-                onClick={copyPortfolioLink}
-                disabled={!portfolioUrl}
-              >
-                {copyState === "copied" ? <Check size={17} /> : <Copy size={17} />}
-                {copyState === "copied"
-                  ? t("Tersalin", "Copied")
-                  : t("Salin Link", "Copy Link")}
-              </button>
-            </div>
-            {copyState === "failed" && (
+            {!isPrivate && (
+              <div className="portfolio-link-row">
+                <input
+                  type="text"
+                  readOnly
+                  value={portfolioUrl}
+                  aria-label={t("Link portofolio")}
+                  onFocus={(event) => event.target.select()}
+                />
+                <button
+                  type="button"
+                  className={`portfolio-button portfolio-copy-button${copyState === "copied" ? " is-copied" : ""}`}
+                  onClick={copyPortfolioLink}
+                  disabled={!portfolioUrl}
+                >
+                  {copyState === "copied" ? <Check size={17} /> : <Copy size={17} />}
+                  {copyState === "copied"
+                    ? t("Tersalin")
+                    : t("Salin Link")}
+                </button>
+              </div>
+            )}
+            {!isPrivate && copyState === "failed" && (
               <p className="portfolio-copy-feedback" role="status">
-                {t(
-                  "Penyalinan gagal. Silakan pilih dan salin link secara manual.",
-                  "Copy failed. Select and copy the link manually.",
-                )}
+                {t("Penyalinan gagal. Silakan pilih dan salin link secara manual.")}
               </p>
             )}
             <div className="portfolio-action-buttons">
@@ -437,30 +446,29 @@ export default function Portfolio({ sharedNim }) {
                 onClick={printPortfolio}
               >
                 <Printer size={17} />
-                {t("Cetak / Simpan PDF", "Print / Save PDF")}
+                {t("Cetak / Simpan PDF")}
               </button>
-              <p className="portfolio-print-hint">{t('Pilih "Save as PDF" pada dialog cetak untuk menyimpan file PDF.', 'Choose "Save as PDF" in the print dialog to save as PDF.')}</p>
+              <p className="portfolio-print-hint">{t('Pilih "Save as PDF" pada dialog cetak untuk menyimpan file PDF.')}</p>
             </div>
           </div>
-          <div className="portfolio-qr">
-            {qr ? (
-              <img
-                src={qr}
-                alt={t(
-                  "QR Code portofolio digital",
-                  "Digital portfolio QR Code",
-                )}
-              />
-            ) : (
-              <QrCode size={80} />
-            )}
-            <span>
-              {profile.nim || t("Portofolio mahasiswa", "Student portfolio")}
-            </span>
-          </div>
+          {!isPrivate && (
+            <div className="portfolio-qr">
+              {qr ? (
+                <img
+                  src={qr}
+                  alt={t("QR Code portofolio digital")}
+                />
+              ) : (
+                <QrCode size={80} />
+              )}
+              <span>
+                {profile.nim || t("Portofolio mahasiswa")}
+              </span>
+            </div>
+          )}
         </section>
 
       </main>
-      <footer className="portfolio-footer"><span>Student Portfolio</span><span>{t("Portofolio publik", "Public portfolio")}</span></footer>    </div>
+      <footer className="portfolio-footer"><span>Student Portfolio</span><span>{isPrivate ? t("Portofolio privat") : t("Portofolio publik")}</span></footer>    </div>
   );
 }

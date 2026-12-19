@@ -1,3 +1,5 @@
+import { translate } from './i18n.js';
+
 const translations = {
   'Informasi prestasi': 'Achievement information', 'Detail kegiatan': 'Activity details',
   'Dokumen pendukung': 'Supporting documents', 'Pratinjau sertifikat': 'Certificate preview',
@@ -50,4 +52,4 @@ const translations = {
   'Berkas harus sesuai formatnya dan maksimal 2 MB.': 'The file must match its format and be no larger than 2 MB.',
   'Permintaan gagal. Silakan coba lagi.': 'Request failed. Please try again.', 'Kolom bertanda * wajib diisi.': 'Fields marked * are required.',
 };
-export const achievementText = (language, text) => language === 'en' ? translations[text] || text : text;
+export const achievementText = (language, text) => language === 'en' ? translations[text] || translate(language, text) : text;

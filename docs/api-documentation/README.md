@@ -7,7 +7,7 @@ Endpoint dan format respons dipertahankan dari implementasi sebelumnya.
 | POST | `/api/auth/register` | Register Mahasiswa |
 | POST | `/api/auth/login` | Login Mahasiswa/Admin |
 | GET | `/api/auth/me` | Identitas sesi aktif |
-| POST | `/api/auth/logout` | Hapus sesi saat ini |
+| POST | `/api/auth/logout` | Hapus cookie sesi di klien; token JWT belum dicabut di server karena belum ada session revocation |
 | POST | `/api/auth/forgot-password` | Permintaan email pemulihan |
 | POST | `/api/auth/reset-password` | Reset kata sandi |
 | GET | `/api/auth/access/admin` | Pemeriksaan akses Admin |

@@ -15,7 +15,7 @@ function PreferenceToggle({ name, value, onChange, disabled, t, Icon }) {
 }
 
 export default function AdminSettings() {
-  const { language, setLanguage } = useLanguage();
+  const { language, setLanguage, applyAccountPreferences } = useLanguage();
   const t = key => adminSettingsText(language, key);
   const [data, setData] = useState(null);
   const [draft, setDraft] = useState(null);
@@ -31,7 +31,7 @@ export default function AdminSettings() {
     setLoading(true); setFailed(false);
     adminSettingsService.get().then(result => {
       if (!active) return;
-      setData(result); setDraft(result.preferences); setLanguage(result.preferences.language);
+      setData(result); setDraft(result.preferences); applyAccountPreferences(result.preferences);
     }).catch(() => { if (active) setFailed(true); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
     // Loading is independent of language previews and preference edits.
@@ -48,12 +48,19 @@ export default function AdminSettings() {
 
   function update(name, value) {
     setDraft(current => ({ ...current, [name]: value })); setNotice(null);
-    if (name === 'language') setLanguage(value);
+    if (name === 'language') setLanguage(value, { persist: false });
   }
 
   function reset() {
-    setDraft({ ...defaultAdminPreferences }); setLanguage(defaultAdminPreferences.language);
+    setDraft({ ...defaultAdminPreferences }); setLanguage(defaultAdminPreferences.language, { persist: false });
     setNotice({ key: 'resetNote' });
+  }
+
+  function switchLanguage() {
+    const next = language === 'id' ? 'en' : 'id';
+    setDraft(current => (current ? { ...current, language: next } : current));
+    setData(current => (current ? { ...current, preferences: { ...current.preferences, language: next } } : current));
+    setLanguage(next);
   }
 
   async function save(event) {
@@ -64,13 +71,14 @@ export default function AdminSettings() {
       const result = await adminSettingsService.savePreferences(draft);
       if (!mounted.current) return;
       setData(current => ({ ...current, preferences: result.preferences })); setDraft(result.preferences);
+      applyAccountPreferences(result.preferences);
       setNotice({ key: 'preferencesSaved' });
     } catch { if (mounted.current) setNotice({ key: 'actionError', error: true }); }
     finally { if (mounted.current) setBusy(false); }
   }
 
   return <div className="admin-settings-page" lang={language}>
-    <header className="as-page-header" data-enter><div><span className="as-eyebrow">{t('admin')}</span><h1>{t('title')}</h1><p>{t('intro')}</p></div><LanguageSwitcher language={language} onToggle={() => update('language', language === 'id' ? 'en' : 'id')} ariaLabel={t('switchLanguage')} disabled={loading || failed || busy} /></header>
+    <header className="as-page-header" data-enter><div><span className="as-eyebrow">{t('admin')}</span><h1>{t('title')}</h1><p>{t('intro')}</p></div><LanguageSwitcher language={language} onToggle={switchLanguage} ariaLabel={t('switchLanguage')} disabled={loading || failed || busy} /></header>
     {loading ? <div className="as-state" role="status"><LoaderCircle size={26} className="as-spinner" />{t('loading')}</div> : failed ? <div className="as-state as-alert" role="alert"><CircleAlert size={26} /><p>{t('loadError')}</p><button className="as-button" type="button" onClick={() => setReload(value => value + 1)}>{t('retry')}</button></div> : <>
       <div className="as-bento">
         <AdminSettingsCard id="admin-settings-account" title={t('account')} description={t('accountNote')} Icon={UserRound} tone="slate">

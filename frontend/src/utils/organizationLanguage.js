@@ -1,3 +1,5 @@
+import { translate } from './i18n.js';
+
 const translations = {
   "Pengalaman Organisasi": "Organizational Experience",
   "Rekam peran, kontribusi, dan perjalanan organisasi Anda.":
@@ -86,5 +88,5 @@ const translations = {
 };
 
 export function organizationText(language, text) {
-  return language === "en" ? translations[text] || text : text;
+  return language === "en" ? translations[text] || translate(language, text) : text;
 }
