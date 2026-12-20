@@ -296,8 +296,8 @@
 .year-picker-reset { width: 100%; margin-top: 0.55rem; border-color: var(--color-line); font-weight: 700; }
 
 .admin-achievement-table {
-  width: max-content;
-  min-width: 1120px;
+  width: 100%;
+  min-width: 0;
   table-layout: fixed;
   border-collapse: collapse;
   font-size: 0.78rem;
@@ -332,8 +332,8 @@
 .admin-achievement-table th:nth-child(6) { width: 7%; }
 .admin-achievement-table th:nth-child(7) { width: 10%; }
 .admin-achievement-table th:nth-child(8) { width: 9.5%; }
-.admin-achievement-table th:nth-child(9) { width: 172px; min-width: 172px; }
-.admin-achievement-table td:last-child { min-width: 172px; padding-right: 16px; white-space: nowrap; }
+.admin-achievement-table th:nth-child(9) { width: 14%; }
+.admin-achievement-table td:last-child { padding-right: 16px; white-space: nowrap; }
 .admin-achievement-table td:first-child {
   min-width: 0;
 }
