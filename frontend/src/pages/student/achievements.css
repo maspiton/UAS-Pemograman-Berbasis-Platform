@@ -443,6 +443,24 @@
   justify-content: space-between;
   gap: 16px;
   padding: 20px 24px;
+  border-top: 1px solid var(--color-line);
+}
+.achievement-pagination > .achievement-page-size {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-width: 0;
+}
+.achievement-page-size > label {
+  color: var(--color-ink-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+.achievement-page-size > p {
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: 13px;
 }
 .achievement-pagination p {
   color: var(--color-ink-muted);
@@ -495,8 +513,8 @@
   padding: 0;
   box-shadow: none;
 }
-.achievement-page-size-control { width: auto; min-width: 96px; flex: 0 0 96px; white-space: nowrap; }
-.achievement-page-size-control .filter-select-trigger { display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; white-space: nowrap; }
+.achievement-page-size-control { width: 84px; min-width: 84px; flex: 0 0 84px; white-space: nowrap; }
+.achievement-page-size-control .filter-select-trigger { box-sizing: border-box; width: 100%; min-height: 44px; display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 11px; border: 1px solid var(--color-line); border-radius: 10px; background: var(--color-surface); white-space: nowrap; }
 .achievement-page-size-control .filter-select-trigger > span { flex: 0 0 auto; min-width: auto; overflow: visible; white-space: nowrap; }
 .achievement-page-size-control .filter-select-trigger > svg { flex: 0 0 auto; }
 .achievement-select-control:hover,
@@ -510,6 +528,42 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+.achievement-page-size-control .filter-select-menu {
+  z-index: 20;
+  left: 0;
+  width: 92px;
+  min-width: 92px;
+  display: grid;
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid var(--color-line);
+  border-radius: 13px;
+  background: var(--color-surface);
+  box-shadow: 0 12px 28px rgb(20 30 50 / 14%);
+}
+.achievement-page-size-control .filter-select-option {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 26px 0 10px;
+  border: 0;
+  border-radius: 9px;
+  line-height: 1.2;
+  position: relative;
+  justify-content: center;
+  text-align: center;
+}
+.achievement-page-size-control .filter-select-option > span {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: nowrap;
+}
+.achievement-page-size-control .filter-select-option > svg {
+  position: absolute;
+  right: 8px;
+  flex: 0 0 auto;
 }
 .achievement-pagination .achievement-page-current {
   background: var(--color-primary);
