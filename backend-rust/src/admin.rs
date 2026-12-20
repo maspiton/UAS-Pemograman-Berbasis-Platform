@@ -884,9 +884,9 @@ async fn admin_favorite_query(
     let sql = if discover {
         "SELECT u.id,u.name,u.nim,COALESCE(p.study_program,''),COALESCE(p.photo,''),(SELECT COUNT(*) FROM student_achievements a WHERE a.user_id=u.id AND a.status='Verified'),EXISTS(SELECT 1 FROM student_portfolio_favorites f WHERE f.student_id=? AND f.portfolio_owner_id=u.id) FROM users u JOIN student_portfolio_settings v ON v.user_id=u.id LEFT JOIN student_profiles p ON p.user_id=u.id WHERE u.role='mahasiswa' AND v.visibility='public' ORDER BY u.name"
     } else {
-        "SELECT u.id,u.name,u.nim,COALESCE(p.study_program,''),COALESCE(p.photo,''),(SELECT COUNT(*) FROM student_achievements a WHERE a.user_id=u.id AND a.status='Verified'),1 FROM student_portfolio_favorites f JOIN users u ON u.id=f.portfolio_owner_id LEFT JOIN student_profiles p ON p.user_id=u.id WHERE f.student_id=? ORDER BY f.created_at DESC"
+        "SELECT u.id,u.name,u.nim,COALESCE(p.study_program,''),COALESCE(p.photo,''),(SELECT COUNT(*) FROM student_achievements a WHERE a.user_id=u.id AND a.status='Verified'),1 FROM student_portfolio_favorites f JOIN users u ON u.id=f.portfolio_owner_id JOIN student_portfolio_settings v ON v.user_id=u.id LEFT JOIN student_profiles p ON p.user_id=u.id WHERE f.student_id=? AND v.visibility='public' ORDER BY f.created_at DESC"
     };
-    let mut q = c.query(sql, [u.0.id]).await.map_err(|_| db_error(lang))?;
+    let mut q = c.query(sql, [u.0.id]).await.map_err(|e| db_error_detail(e))?;
     let search = f.get("search").cloned().unwrap_or_default().to_lowercase();
     let program = f.get("studyProgram").cloned().unwrap_or_default();
     let mut items = vec![];
@@ -908,7 +908,7 @@ async fn admin_favorite_query(
         .collect::<std::collections::BTreeSet<_>>();
     let mut count = c
         .query(
-            "SELECT COUNT(*) FROM student_portfolio_favorites WHERE student_id=?",
+            "SELECT COUNT(*) FROM student_portfolio_favorites f JOIN student_portfolio_settings v ON v.user_id=f.portfolio_owner_id WHERE f.student_id=? AND v.visibility='public'",
             [u.0.id],
         )
         .await
@@ -944,13 +944,33 @@ async fn admin_favorite_add(
             [nim],
         )
         .await
-        .map_err(|_| db_error(lang))?;
+        .map_err(|e| db_error_detail(e))?;
     let r = q
         .next()
         .await
         .map_err(|_| db_error(lang))?
         .ok_or_else(|| not_found(lang))?;
-    c.execute("INSERT INTO student_portfolio_favorites(student_id,portfolio_owner_id) VALUES(?,?) ON CONFLICT DO NOTHING",params![u.0.id,get_i64(&r,0)]).await.map_err(|_|db_error(lang))?;
+    let id = get_i64(&r, 0);
+    let mut visibility = c
+        .query(
+            "SELECT visibility FROM student_portfolio_settings WHERE user_id=?",
+            [id],
+        )
+        .await
+        .map_err(|e| db_error_detail(e))?;
+    let is_public = visibility
+        .next()
+        .await
+        .map_err(|_| db_error(lang))?
+        .map(|row| get_text(&row, 0) == "public")
+        .unwrap_or(false);
+    if !is_public {
+        return Err(http_error(
+            StatusCode::NOT_FOUND,
+            t(lang, "Portofolio tidak tersedia untuk disimpan."),
+        ));
+    }
+    c.execute("INSERT INTO student_portfolio_favorites(student_id,portfolio_owner_id) VALUES(?,?) ON CONFLICT DO NOTHING",params![u.0.id,id]).await.map_err(|e|db_error_detail(e))?;
     Ok(Json(json!({"message":t(lang,"Favorit disimpan.")})))
 }
 async fn admin_favorite_delete(
@@ -987,6 +1007,86 @@ mod tests {
         connection.execute("INSERT INTO student_profiles(user_id,study_program) VALUES(2,'Teknik Informatika'),(3,'Matematika')", ()).await.unwrap();
         connection.execute("INSERT INTO student_achievements(user_id,name,category,level,organizer,activity_date,award,status) VALUES(2,'Juara Web','Kompetisi','Nasional','Kampus','2024-05-01','Emas','Verified'),(3,'Riset Aljabar','Penelitian','Regional','Kampus','2023-04-01','Finalis','Pending'),(2,'Seminar Rust','Pelatihan','Universitas','Kampus','2022-03-01','Peserta','Rejected')", ()).await.unwrap();
         connection
+    }
+
+    #[tokio::test]
+    async fn admin_saved_favorites_hide_private_portfolios() {
+        let path = std::env::temp_dir().join(format!("admin-favorites-{}-{}-{}.db", std::process::id(), line!(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+        let _ = std::fs::remove_file(&path);
+        let database = Builder::new_local(&path).build().await.unwrap();
+        let connection = database.connect().unwrap();
+        connection.execute_batch(include_str!("../migrations/001_initial.sql")).await.unwrap();
+        connection.execute_batch(include_str!("../migrations/002_indexes_and_triggers.sql")).await.unwrap();
+        connection.execute_batch(include_str!("../migrations/003_update_categories.sql")).await.unwrap();
+        connection.execute("INSERT INTO users(id,name,nim,email,password_hash,role) VALUES(1,'Admin',NULL,'admin@example.test','x','admin'),(2,'Public','1001','public@example.test','x','mahasiswa'),(3,'Private','1002','private@example.test','x','mahasiswa')", ()).await.unwrap();
+        let mut admin_rows = connection.query("SELECT id FROM users WHERE email='admin@example.test' AND role='admin'", ()).await.unwrap();
+        let admin_id = get_i64(&admin_rows.next().await.unwrap().unwrap(), 0);
+        let mut student_rows = connection.query("SELECT id FROM users WHERE nim='1001' AND role='mahasiswa'", ()).await.unwrap();
+        let public_id = get_i64(&student_rows.next().await.unwrap().unwrap(), 0);
+        drop(student_rows);
+        drop(admin_rows);
+        connection.execute("INSERT INTO student_portfolio_settings(user_id,visibility) VALUES(?, 'public')", [public_id]).await.unwrap();
+        let mut private_rows = connection.query("SELECT id FROM users WHERE nim='1002' AND role='mahasiswa'", ()).await.unwrap();
+        let private_id = get_i64(&private_rows.next().await.unwrap().unwrap(), 0);
+        drop(private_rows);
+        connection.execute("INSERT INTO student_portfolio_settings(user_id,visibility) VALUES(?, 'private')", [private_id]).await.unwrap();
+        connection.execute("INSERT INTO student_portfolio_favorites(student_id,portfolio_owner_id) VALUES(?,?),(?,?)", libsql::params![admin_id, public_id, admin_id, private_id]).await.unwrap();
+        let state = AppState { database: std::sync::Arc::new(database), jwt_secret: "test".into() };
+        let result = admin_favorite_query(state, AdminUser(crate::auth::AuthUser { id: admin_id, role: "admin".into() }), HashMap::new(), false, Lang::Id).await.unwrap();
+        let items = result.0["items"].as_array().unwrap();
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0]["nim"], "1001");
+        assert_eq!(items[0]["id"], public_id);
+        assert_eq!(result.0["totalSaved"], 1);
+    }
+
+    #[tokio::test]
+    async fn admin_favorite_add_rejects_private_portfolio_without_inserting() {
+        let path = std::env::temp_dir().join(format!("admin-favorites-{}-{}-{}.db", std::process::id(), line!(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+        let _ = std::fs::remove_file(&path);
+        let database = Builder::new_local(&path).build().await.unwrap();
+        let connection = database.connect().unwrap();
+        connection.execute_batch(include_str!("../migrations/001_initial.sql")).await.unwrap();
+        connection.execute_batch(include_str!("../migrations/002_indexes_and_triggers.sql")).await.unwrap();
+        connection.execute_batch(include_str!("../migrations/003_update_categories.sql")).await.unwrap();
+        connection.execute("INSERT INTO users(id,name,nim,email,password_hash,role) VALUES(1,'Admin',NULL,'admin@example.test','x','admin'),(2,'Private','1002','private@example.test','x','mahasiswa')", ()).await.unwrap();
+        let mut admin_rows = connection.query("SELECT id FROM users WHERE email='admin@example.test' AND role='admin'", ()).await.unwrap();
+        let admin_id = get_i64(&admin_rows.next().await.unwrap().unwrap(), 0);
+        let mut student_rows = connection.query("SELECT id FROM users WHERE nim='1002' AND role='mahasiswa'", ()).await.unwrap();
+        let private_id = get_i64(&student_rows.next().await.unwrap().unwrap(), 0);
+        drop(student_rows);
+        drop(admin_rows);
+        connection.execute("INSERT INTO student_portfolio_settings(user_id,visibility) VALUES(?, 'private')", [private_id]).await.unwrap();
+        let state = AppState { database: std::sync::Arc::new(database), jwt_secret: "test".into() };
+        let result = admin_favorite_add(State(state.clone()), AdminUser(crate::auth::AuthUser { id: admin_id, role: "admin".into() }), Lang::Id, Json(json!({"nim":"1002"}))).await;
+        assert_eq!(result.as_ref().unwrap_err().0, StatusCode::NOT_FOUND, "{result:?}");
+        let mut count = state.connect().unwrap().query("SELECT COUNT(*) FROM student_portfolio_favorites WHERE student_id=? AND portfolio_owner_id=?", libsql::params![admin_id, private_id]).await.unwrap();
+        assert_eq!(get_i64(&count.next().await.unwrap().unwrap(), 0), 0);
+    }
+
+    #[tokio::test]
+    async fn admin_favorite_add_saves_public_portfolio() {
+        let path = std::env::temp_dir().join(format!("admin-favorites-{}-{}-{}.db", std::process::id(), line!(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+        let _ = std::fs::remove_file(&path);
+        let database = Builder::new_local(&path).build().await.unwrap();
+        let connection = database.connect().unwrap();
+        connection.execute_batch(include_str!("../migrations/001_initial.sql")).await.unwrap();
+        connection.execute_batch(include_str!("../migrations/002_indexes_and_triggers.sql")).await.unwrap();
+        connection.execute_batch(include_str!("../migrations/003_update_categories.sql")).await.unwrap();
+        connection.execute("INSERT INTO users(id,name,nim,email,password_hash,role) VALUES(1,'Admin',NULL,'admin@example.test','x','admin'),(2,'Public','1001','public@example.test','x','mahasiswa')", ()).await.unwrap();
+        let mut admin_rows = connection.query("SELECT id FROM users WHERE email='admin@example.test' AND role='admin'", ()).await.unwrap();
+        let admin_id = get_i64(&admin_rows.next().await.unwrap().unwrap(), 0);
+        let mut student_rows = connection.query("SELECT id FROM users WHERE nim='1001' AND role='mahasiswa'", ()).await.unwrap();
+        let public_id = get_i64(&student_rows.next().await.unwrap().unwrap(), 0);
+        drop(student_rows);
+        drop(admin_rows);
+        connection.execute("INSERT INTO student_portfolio_settings(user_id,visibility) VALUES(?, 'public')", [public_id]).await.unwrap();
+        drop(connection);
+        let state = AppState { database: std::sync::Arc::new(database), jwt_secret: "test".into() };
+        let result = admin_favorite_add(State(state.clone()), AdminUser(crate::auth::AuthUser { id: admin_id, role: "admin".into() }), Lang::Id, Json(json!({"nim":"1001"}))).await;
+        assert!(result.is_ok(), "{result:?}");
+        let mut count = state.connect().unwrap().query("SELECT COUNT(*) FROM student_portfolio_favorites WHERE student_id=? AND portfolio_owner_id=?", libsql::params![admin_id, public_id]).await.unwrap();
+        assert_eq!(get_i64(&count.next().await.unwrap().unwrap(), 0), 1);
     }
 
     #[tokio::test]
