@@ -38,7 +38,7 @@ function AuthLayout() {
         {t('Lewati ke formulir')}
       </a>
       <StoryPanel t={t} language={language} onNavigate={auth.navigate} showStudyPrograms={auth.page === 'login'} />
-      <section className="animate-form flex flex-col px-9 pt-6 pb-3 max-[1100px]:px-5 max-[760px]:min-h-[65svh] max-[760px]:p-6">
+      <section className="animate-form flex min-h-screen flex-col px-9 pt-6 pb-3 max-[1100px]:px-5 max-[760px]:min-h-[65svh] max-[760px]:p-6">
         <div className="flex items-center justify-between gap-4 text-[14px] leading-[1.7] text-ink-muted">
           <span>{t('Portal akademik mahasiswa')}</span>
           <LanguageSwitcher language={language} onToggle={toggleLanguage} />

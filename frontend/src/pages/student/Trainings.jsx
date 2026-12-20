@@ -82,7 +82,11 @@ export default function Trainings() {
     setLoadError(false);
     api(`student/trainings?${new URLSearchParams(filters)}`, null, "GET")
       .then((result) => {
-        if (active) setData({ ...result, items: (result.items || []).map(item => ({ ...item, upcoming: isTrainingUpcoming(item.activityDate) })) });
+        if (active) setData({ ...result, items: (result.items || []).map(item => ({
+          ...item,
+          upcoming: isTrainingUpcoming(item.activityDate),
+          hasCertificate: Boolean(item.certificate?.data),
+        })) });
       })
       .catch(() => {
         if (active) setLoadError(true);

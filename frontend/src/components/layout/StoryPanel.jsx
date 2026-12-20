@@ -127,7 +127,7 @@ export default function StoryPanel({ t, language, onNavigate, showStudyPrograms 
       <BackgroundSlideshow veilClassName="bg-primary/80" />
       <a href="/" onClick={(event) => { event.preventDefault(); onNavigate('login'); }} className="relative z-10 inline-flex items-center gap-3 self-start text-[20px] font-bold tracking-[-.7px] max-[760px]:text-[18px]">
         <FstLogo className="size-[46px] max-[760px]:size-[42px]" />
-        <span>Student<span className="font-normal">Portfolio</span><small className="mt-[3px] block text-[14px] font-normal tracking-[.15px] text-on-primary-muted max-[760px]:text-[13px]">{t('Fakultas Sains dan Teknologi')}</small></span>
+        <span className="flex flex-col items-start"><span>Student<span className="font-normal">Portfolio</span></span><small className="mt-[3px] text-[14px] font-normal tracking-[.15px] text-on-primary-muted max-[760px]:text-[13px]">{t('Fakultas Sains dan Teknologi')}</small></span>
       </a>
       <div className="story-panel-body relative z-10 my-auto w-full pt-6 pb-8 max-[760px]:pt-5 max-[760px]:pb-6">
         <p className="mt-4 mb-4 text-[clamp(30px,3.05vw,40px)] leading-[1.3] font-bold tracking-[-1.4px] max-[760px]:mt-2 max-[760px]:mb-2.5 max-[760px]:text-[24px] max-[760px]:tracking-[-.7px]">{t('Setiap pencapaian,')}<br className="max-[760px]:hidden" />{t(' punya ')}<span className="text-accent">{t('ceritanya.')}</span></p>
