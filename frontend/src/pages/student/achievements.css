@@ -312,8 +312,13 @@
   outline: 2px solid var(--color-accent);
   outline-offset: 1px;
 }
+.achievement-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
 .achievement-table {
   width: 100%;
+  min-width: 1040px;
   border-collapse: collapse;
   table-layout: fixed;
   text-align: left;
@@ -343,9 +348,15 @@
 .achievement-table th:nth-child(5) {
   width: 12%;
 }
+.achievement-table th:nth-child(7),
+.achievement-table td:nth-child(7) {
+  width: 180px;
+  padding-right: 24px;
+}
 .achievement-table th:last-child,
 .achievement-table td:last-child {
   width: 164px;
+  padding-left: 16px;
   padding-right: 16px;
 }
 .achievement-table td > strong {
@@ -370,7 +381,13 @@
   background: transparent;
 }
 .achievement-row-actions {
-  gap: 0;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+.achievement-table td:last-child .achievement-row-actions,
+.achievement-table td:last-child .achievement-icon {
+  flex-shrink: 0;
 }
 .achievement-danger-icon {
   color: var(--color-primary);

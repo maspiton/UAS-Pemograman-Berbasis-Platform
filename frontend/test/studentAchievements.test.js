@@ -2,8 +2,17 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { emptyAchievement, achievementPayload, validateAchievement, readAchievementFile, achievementPageNumbers, formatAchievementDate, achievementFileBlob } from '../src/utils/studentAchievements.js';
 import { achievementText } from '../src/utils/achievementLanguage.js';
+import { readFile } from 'node:fs/promises';
 
 const achievement = { ...emptyAchievement, name: 'Lomba Ilmiah', category: 'Akademik', level: 'Nasional', organizer: 'Universitas', activityDate: '2025-04-10', award: 'Juara 1' };
+test('achievement table reserves room for localized statuses and non-shrinking actions', async () => {
+  const css = await readFile(new URL('../src/pages/student/achievements.css', import.meta.url), 'utf8');
+  assert.match(css, /\.achievement-table-wrap\s*\{[^}]*overflow-x:\s*auto/s);
+  assert.match(css, /\.achievement-table th:nth-child\(7\),\s*\.achievement-table td:nth-child\(7\)\s*\{[^}]*width:\s*180px/s);
+  assert.match(css, /\.achievement-table td:last-child \.achievement-row-actions,\s*\.achievement-table td:last-child \.achievement-icon\s*\{\s*flex-shrink:\s*0/s);
+  assert.match(css, /\.achievement-row-actions\s*\{[^}]*gap:\s*4px/s);
+});
+
 test('achievement form validates required fields, dates and description limits', () => {
   assert.deepEqual(validateAchievement(achievement), {});
   assert.equal(Object.keys(validateAchievement(emptyAchievement)).length, 6);
